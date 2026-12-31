@@ -5,6 +5,7 @@ A metronome web app for iPhone. Plain HTML, CSS and JavaScript with no build ste
 - Tempo from 30 to 260 by slider, − / + (hold to repeat) or tapping
 - 1 to 7 beats per bar; tap a beat on the neck to switch it between accent, normal and mute
 - Quarter, eighth, triplet or sixteenth clicks
+- Six sounds: click, woodblock, cowbell, hi-hat, drums, beep
 - Keeps the screen awake while playing, plays with the silent switch on, works offline, remembers settings
 
 ## Run

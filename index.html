@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Guitar metronome</title>
-<meta name="claude:search" content="A metronome for guitar practice, made for a phone. Set the tempo by slider, buttons or tapping, choose beats per bar and subdivisions, and tap a beat to accent or mute it. The beats show as pearl dots on a rosewood guitar neck over surf green. Also called a click track or tempo trainer.">
+<meta name="claude:search" content="A metronome for guitar practice, made for a phone. Set the tempo by slider, buttons or tapping, choose beats per bar and subdivisions, pick a sound such as woodblock or drums, and tap a beat to accent or mute it. The beats show as pearl dots on a rosewood guitar neck over surf green. Also called a click track or tempo trainer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#9ed3bf" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14352d" media="(prefers-color-scheme: dark)">
@@ -59,7 +59,7 @@ main > * { margin-inline: 20px }
 /* The neck: one fret space per beat */
 #neck {
   margin-inline: 0;
-  height: clamp(96px, 20vh, 170px);
+  height: clamp(84px, 14vh, 150px);
   display: flex;
   position: relative;
   background: var(--wood);
@@ -95,20 +95,31 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
 .seg label:has(:checked) { background: var(--solid); color: var(--on-solid) }
 .seg label:has(:focus-visible) { outline: 3px solid var(--red) }
 
+#sound { display: flex; align-items: center; gap: 14px; position: relative; font-size: 15px }
+#voice { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; margin: 0; padding: 0 40px 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px }
+#sound svg { position: absolute; right: 14px; pointer-events: none }
+
 #go { display: grid; grid-template-columns: 1fr 2fr; gap: 12px }
-#go button { height: clamp(68px, 11vh, 92px); border-radius: 20px; font-size: 22px; font-weight: 700 }
+#go button { height: clamp(60px, 9vh, 84px); border-radius: 20px; font-size: 22px; font-weight: 700 }
 #tap { background: var(--panel) }
 #tap:active, .step:active { background: var(--solid); color: var(--on-solid) }
 #play { background: var(--solid); color: var(--on-solid) }
 #play.playing { background: #c42e1d; color: #fff }
 
-@media (orientation: portrait) and (max-height: 690px) {
+@media (orientation: portrait) and (max-height: 780px) {
   main { gap: 6px; padding-top: env(safe-area-inset-top, 0px); padding-bottom: 10px }
   #neck { height: 84px }
   #tempo output { font-size: min(17vh, 28vw) }
   legend { margin-bottom: 3px }
   .seg label { height: 38px }
   #go button { height: 58px }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  main { gap: 4px }
+  #neck { height: 64px }
+  #tempo output { font-size: 13vh }
+  .step { height: 56px; width: 56px; justify-self: center }
+  #go button { height: 54px }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   main {
@@ -117,13 +128,15 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
     padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   }
   main > * { margin-inline: 0 }
-  #neck { grid-column: 1 / -1; height: 76px; margin-inline: calc(-1 * max(20px, env(safe-area-inset-left, 0px))) calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
+  #neck { grid-column: 1 / -1; height: 64px; margin-inline: calc(-1 * max(20px, env(safe-area-inset-left, 0px))) calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
   #tempo { grid-area: 2 / 1 }
   #tempo output { font-size: 88px }
   #bpm { grid-area: 3 / 1; width: 100% }
   #beats { grid-area: 2 / 2 }
   #subs { grid-area: 3 / 2 }
-  #go { grid-column: 1 / -1 }
+  #sound { grid-area: 4 / 1; width: 170px }
+  #sound label { position: absolute; opacity: 0 }
+  #go { grid-area: 4 / 1 / auto / -1; margin-left: 186px }
   #go button { height: 56px }
 }
 
@@ -132,7 +145,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
   body:has(#nl-badge-frame) main { padding-bottom: 68px }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  body:has(#nl-badge-frame) #go { margin-right: max(0px, 196px - env(safe-area-inset-right, 0px)) }
+  body:has(#nl-badge-frame) #go { margin-right: max(0px, 204px - env(safe-area-inset-right, 0px)) }
 }
 </style>
 </head>
@@ -150,6 +163,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
   <fieldset id="beats"><legend>Beats per bar</legend><div class="seg"></div></fieldset>
   <fieldset id="subs"><legend>Subdivision</legend><div class="seg"></div></fieldset>
 
+  <div id="sound">
+    <label for="voice">Sound</label>
+    <select id="voice"></select>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+  </div>
+
   <div id="go">
     <button id="tap">Tap</button>
     <button id="play">Start</button>
@@ -165,13 +184,14 @@ const NORMAL = 1, ACCENT = 2;
 const freshLevels = n => Array.from({ length: n }, (_, i) => i ? NORMAL : ACCENT);
 
 // ---- Settings, remembered between visits ----
-const s = { bpm: 90, sub: 1, levels: freshLevels(4) };
+const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click' };
 try {
   const old = JSON.parse(localStorage.getItem(KEY)) || {};
   if (Number.isFinite(old.bpm)) s.bpm = clamp(old.bpm);
   if ([1, 2, 3, 4].includes(old.sub)) s.sub = old.sub;
   if (Array.isArray(old.levels) && old.levels.length >= 1 && old.levels.length <= 7 &&
       old.levels.every(l => [0, 1, 2].includes(l))) s.levels = old.levels;
+  if (typeof old.voice === 'string') s.voice = old.voice;
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} };
 
@@ -182,17 +202,70 @@ const AHEAD = 0.12, TICK = 25;
 let ctx = null, timer = 0, frame = 0, lock = null;
 let beat = 0, sub = 0, nextTime = 0, shown = [];
 
-function click(time, freq, gain) {
-  const osc = ctx.createOscillator(), amp = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.value = freq;
+// Every sound is made here from these two parts, so there are no files to load.
+function fade(node, time, gain, decay) {
+  const amp = ctx.createGain();
   amp.gain.setValueAtTime(0, time);
   amp.gain.linearRampToValueAtTime(gain, time + 0.001);
-  amp.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
-  osc.connect(amp).connect(ctx.destination);
-  osc.start(time);
-  osc.stop(time + 0.06);
+  amp.gain.exponentialRampToValueAtTime(0.001, time + decay);
+  node.connect(amp).connect(ctx.destination);
 }
+function tone(time, type, freq, gain, decay, endFreq) {
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, time);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, time + decay);
+  fade(osc, time, gain, decay);
+  osc.start(time);
+  osc.stop(time + decay + 0.01);
+}
+let hiss = null;
+function noise(time, filter, freq, gain, decay) {
+  if (!hiss) {
+    hiss = new AudioBuffer({ length: 22050, sampleRate: 44100 });
+    const d = hiss.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+  src.buffer = hiss;
+  f.type = filter;
+  f.frequency.value = freq;
+  src.connect(f);
+  fade(f, time, gain, decay);
+  src.start(time);
+  src.stop(time + decay + 0.01);
+}
+
+// Each voice has three sounds: [between beats, normal beat, accent]
+const wood = (t, f, g) => { tone(t, 'sine', f, g * 0.75, 0.07); tone(t, 'sine', f * 2.42, g * 0.25, 0.025) };
+const bell = (t, f, g, d) => { tone(t, 'square', f, g * 0.45, d); tone(t, 'square', f * 1.504, g * 0.45, d) };
+const VOICES = {
+  click: ['Click', [
+    t => tone(t, 'triangle', 880, 0.35, 0.05),
+    t => tone(t, 'triangle', 1175, 0.7, 0.05),
+    t => tone(t, 'triangle', 1760, 1, 0.05)]],
+  wood: ['Woodblock', [
+    t => wood(t, 780, 0.4),
+    t => wood(t, 1040, 0.8),
+    t => wood(t, 1560, 1)]],
+  cowbell: ['Cowbell', [
+    t => bell(t, 540, 0.2, 0.05),
+    t => bell(t, 540, 0.5, 0.14),
+    t => bell(t, 810, 0.8, 0.2)]],
+  hihat: ['Hi-hat', [
+    t => noise(t, 'highpass', 7500, 0.22, 0.03),
+    t => noise(t, 'highpass', 7000, 0.45, 0.06),
+    t => noise(t, 'highpass', 5000, 0.65, 0.2)]],
+  drums: ['Drums', [
+    t => noise(t, 'highpass', 7500, 0.35, 0.04),
+    t => { noise(t, 'highpass', 1500, 0.6, 0.13); tone(t, 'triangle', 220, 0.35, 0.09, 160) },
+    // starts high so a phone speaker, which has no bass, still gives a thump
+    t => tone(t, 'triangle', 420, 1, 0.2, 55)]],
+  beep: ['Beep', [
+    t => tone(t, 'square', 1000, 0.15, 0.03),
+    t => tone(t, 'square', 1000, 0.45, 0.06),
+    t => tone(t, 'square', 2000, 0.6, 0.06)]],
+};
 
 function schedule() {
   if (ctx.state !== 'running') return;
@@ -200,9 +273,9 @@ function schedule() {
     if (nextTime >= ctx.currentTime) { // after a stall, skip missed clicks but keep the grid
       const level = s.levels[beat];
       if (sub === 0) {
-        if (level) click(nextTime, level === ACCENT ? 1760 : 1175, level === ACCENT ? 1 : 0.7);
+        if (level) VOICES[s.voice][1][level](nextTime);
         shown.push({ time: nextTime, beat });
-      } else if (level) click(nextTime, 880, 0.35);
+      } else if (level) VOICES[s.voice][1][0](nextTime);
     }
     nextTime += 60 / s.bpm / s.sub;
     if (++sub >= s.sub) { sub = 0; beat = (beat + 1) % s.levels.length }
@@ -330,6 +403,11 @@ choices('beats', [1, 2, 3, 4, 5, 6, 7].map(n => [n, n]), s.levels.length, n => {
   neck();
 });
 choices('subs', [[1, 'Quarters'], [2, '8ths'], [3, 'Triplets'], [4, '16ths']], s.sub, n => { s.sub = n });
+
+if (!Object.hasOwn(VOICES, s.voice)) s.voice = 'click';
+$('voice').innerHTML = Object.entries(VOICES).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('');
+$('voice').value = s.voice;
+$('voice').onchange = e => { s.voice = e.target.value; save() };
 
 neck();
 setBpm(s.bpm);
