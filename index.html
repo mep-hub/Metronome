@@ -116,9 +116,9 @@ main > * { margin-inline: 20px }
 .step:active, #go button:active { transform: scale(.95) }
 svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
 
-#bpm { -webkit-appearance: none; appearance: none; display: block; width: calc(100% - 40px); height: 44px; background: none; touch-action: none }
-#bpm::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--fill, 50%), transparent 0) var(--track); box-shadow: inset 0 1px 2px var(--shade) }
-#bpm::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -15px; border: 0; border-radius: 50%; background: radial-gradient(circle, #fdfdfb 0 34%, transparent 36%), conic-gradient(from 20deg, #fff, #9aa19f, #f3f5f4, #858c8a, #fff, #a5acaa, #f3f5f4, #8b9290, #fff); box-shadow: 0 0 0 1px #0000002e, 0 5px 10px var(--shade) }
+#bpm, .vol input { -webkit-appearance: none; appearance: none; display: block; width: calc(100% - 40px); height: 44px; background: none; touch-action: none }
+:is(#bpm, .vol input)::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--fill, 50%), transparent 0) var(--track); box-shadow: inset 0 1px 2px var(--shade) }
+:is(#bpm, .vol input)::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -15px; border: 0; border-radius: 50%; background: radial-gradient(circle, #fdfdfb 0 34%, transparent 36%), conic-gradient(from 20deg, #fff, #9aa19f, #f3f5f4, #858c8a, #fff, #a5acaa, #f3f5f4, #8b9290, #fff); box-shadow: 0 0 0 1px #0000002e, 0 5px 10px var(--shade) }
 
 fieldset { border: 0; padding: 0; margin-block: 0 }
 legend { padding: 0; margin-bottom: 6px; font-size: 15px }
@@ -219,6 +219,19 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 #jtempo b { font-size: 24px; font-variant-numeric: tabular-nums }
 #parts { display: flex; gap: 8px }
 #parts button { flex: 1; height: 42px; border-radius: 99px; font-size: 14px }
+#parts #mix { flex: 0 0 46px; display: grid; place-items: center }
+#mixer { position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; box-sizing: border-box; margin: 0 auto; border: 0; border-radius: 28px 28px 0 0; color: var(--ink);
+  padding: 16px max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(20px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(light-dark(#d3efe3, #1f4d41), light-dark(#a9d8c6, #14352d)); box-shadow: inset 0 1px 0 var(--rim), 0 -12px 40px var(--shade) }
+#mixer::backdrop { background: #0006 }
+#mixer h2 { margin: 0; font-size: 20px }
+#mixer header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px }
+#mixer header button { height: 44px; padding: 0 18px; border-radius: 99px; font-size: 15px; background: var(--track) }
+#mixer header button:first-of-type { margin-left: auto }
+.vol { display: grid; grid-template-columns: 56px 1fr 48px; align-items: center; gap: 10px; min-height: 52px }
+.vol input { width: 100%; margin: 0 }
+.vol output { text-align: right; font-variant-numeric: tabular-nums; font-size: 15px }
+.vol.off { opacity: .5 }
 
 @media (max-width: 380px) { #tabs label { font-size: 13px } }
 
@@ -382,9 +395,11 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
     <b id="jbpm" aria-label="Beats per minute"></b>
     <button class="step" id="jup" aria-label="Faster"><svg width="24" height="24" viewBox="0 0 28 28"><path d="M5 14h18M14 5v18"/></svg></button>
   </div><fieldset id="jfeel" aria-label="Backing"><div class="seg"></div></fieldset></div>
-  <div id="parts" role="group" aria-label="Instruments"><button data-p="drums">Drums</button><button data-p="bass">Bass</button><button data-p="guitar">Guitar</button><button data-p="keys">Keys</button></div>
+  <div id="parts" role="group" aria-label="Instruments"><button data-p="drums">Drums</button><button data-p="bass">Bass</button><button data-p="guitar">Guitar</button><button data-p="keys">Keys</button><button id="mix" aria-label="Volumes"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v14M10 3v14M16 3v14" stroke-width="1.8"/><path d="M4 12.5v.01M10 6.5v.01M16 11v.01" stroke-width="6"/></svg></button></div>
   <button id="jamgo"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="run" d="M5 3l12 7-12 7z"/><path class="halt" d="M4 4h12v12H4z"/></svg><span>Start</span></button>
 </main>
+
+<dialog id="mixer" aria-label="Volumes"><header><h2>Volumes</h2><button id="mixreset">Reset</button><button id="mixdone">Done</button></header><div id="vols"></div></dialog>
 
 <nav id="tabs" aria-label="Tool"><div class="seg"></div></nav>
 
@@ -398,7 +413,7 @@ const freshLevels = n => Array.from({ length: n }, (_, i) => i ? NORMAL : ACCENT
 
 // ---- Settings, remembered between visits ----
 const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click', tuning: 'standard', root: 0, kind: 'major',
-  jam: { key: 7, minor: false, prog: 'pop', style: 'folk', bpm: 96, drums: true, bass: true, guitar: true, keys: true, full: false, scale: false }, tool: 0 };
+  jam: { key: 7, minor: false, prog: 'pop', style: 'folk', bpm: 96, drums: true, bass: true, guitar: true, keys: true, full: false, scale: false, drumsVol: 100, bassVol: 100, guitarVol: 100, keysVol: 100 }, tool: 0 };
 try {
   const old = JSON.parse(localStorage.getItem(KEY)) || {};
   if (Number.isFinite(old.bpm)) s.bpm = clamp(old.bpm);
@@ -411,6 +426,7 @@ try {
   if (Number.isInteger(old.root) && old.root >= 0 && old.root < 12) s.root = old.root;
   if ([0, 1, 2, 3].includes(old.tool)) s.tool = old.tool;
   if (old.jam) for (const k in s.jam) if (typeof old.jam[k] === typeof s.jam[k]) s.jam[k] = old.jam[k];
+  for (const k in s.jam) if (k.endsWith('Vol')) s.jam[k] = Math.min(150, Math.max(0, Math.round(s.jam[k])));
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} };
 
@@ -1150,6 +1166,8 @@ const SOUND = {
 };
 const rand = () => Math.random() * 2 - 1;
 
+// Volumes run 0 to 150; squared, so that half way sounds about half as loud
+const loudness = part => (s.jam[part + 'Vol'] / 100) ** 2;
 // One place for the whole mix: each player has a channel, a shared room, then a limiter
 const curve = f => Float32Array.from({ length: 2049 }, (_, i) => f(i / 1024 - 1));
 function mixer(c) {
@@ -1172,8 +1190,9 @@ function mixer(c) {
   room.buffer = air;
   chain(room, eq('highpass', 220), glue);
 
-  const channel = (volume, wet, ...shape) => {
-    const end = gain(volume), send = gain(wet);
+  const faders = [], channel = (part, volume, wet, ...shape) => {
+    const end = gain(volume * loudness(part)), send = gain(wet);
+    faders.push([part, volume, end.gain]);
     end.connect(glue); end.connect(send); send.connect(room);
     return chain(...shape, end);
   };
@@ -1186,17 +1205,17 @@ function mixer(c) {
   warm.curve = curve(x => Math.tanh(2.2 * x) / 1.6);
   const guitar = {
     // recordings already have the wood in them: only a little shaping
-    acoustic: channel(0.95, 0.2, eq('highpass', 70), eq('peaking', 2400, 3)),
-    clean: channel(0.95, 0.26, eq('highpass', 80), eq('peaking', 300, 2), eq('peaking', 2200, 1)),
-    crunch: channel(0.15, 0.16, gain(1)),
+    acoustic: channel('guitar', 0.95, 0.2, eq('highpass', 70), eq('peaking', 2400, 3)),
+    clean: channel('guitar', 0.95, 0.26, eq('highpass', 80), eq('peaking', 300, 2), eq('peaking', 2200, 1)),
+    crunch: channel('guitar', 0.15, 0.16, gain(1)),
   };
   const sides = {}; // the same part played twice, left and right
   for (const k in guitar) sides[k] = [-0.6, 0.6].map(v => { const side = chain(pan(v), guitar[k]); return k === 'crunch' ? amp(side) : side });
   return {
-    glue, sides,
-    drums: channel(0.95, 0.1, gain(1)), top: chain(pan(0.25), channel(1.6, 0.05, gain(1))), snare: channel(1.15, 0.24, gain(1)),
-    bass: channel(0.42, 0, eq('highpass', 34), warm, eq('peaking', 750, 4), eq('lowpass', 2600)),
-    piano: channel(0.34, 0.35, eq('highpass', 140)),
+    glue, sides, faders,
+    drums: channel('drums', 0.95, 0.1, gain(1)), top: chain(pan(0.25), channel('drums', 1.6, 0.05, gain(1))), snare: channel('drums', 1.15, 0.24, gain(1)),
+    bass: channel('bass', 0.42, 0, eq('highpass', 34), warm, eq('peaking', 750, 4), eq('lowpass', 2600)),
+    piano: channel('keys', 0.34, 0.35, eq('highpass', 140)),
   };
 }
 
@@ -1449,9 +1468,35 @@ $('jview').onclick = $('jdiagram').onclick = () => {
   drawView(); save();
   drawJam(Math.max(0, seen), !ctx || seen < 0);
 };
-const drawParts = () => { for (const b of $('parts').children) b.setAttribute('aria-pressed', s.jam[b.dataset.p]) };
+const PARTS = [['drums', 'Drums'], ['bass', 'Bass'], ['guitar', 'Guitar'], ['keys', 'Keys']];
+$('vols').innerHTML = PARTS.map(([p, name]) => `<label class="vol" data-p="${p}"><span>${name}</span><input type="range" min="0" max="150" step="5" aria-label="${name} volume"><output></output></label>`).join('');
+function drawParts() {
+  for (const b of $('parts').querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', s.jam[b.dataset.p]);
+  for (const row of $('vols').children) {
+    const p = row.dataset.p, v = s.jam[p + 'Vol'], [, slider, text] = row.children;
+    slider.value = v;
+    slider.style.setProperty('--fill', v / 1.5 + '%');
+    text.textContent = s.jam[p] ? v + '%' : 'Off';
+    slider.setAttribute('aria-valuetext', text.textContent);
+    row.classList.toggle('off', !s.jam[p]);
+  }
+}
+function setVolumes() { // glides, so moving a slider doesn't crackle
+  if (ctx && player === jam) for (const [part, volume, dial] of desk.faders) dial.setTargetAtTime(volume * loudness(part), ctx.currentTime, 0.02);
+  drawParts(); save();
+}
+$('vols').oninput = e => {
+  const p = e.target.closest('.vol').dataset.p;
+  s.jam[p + 'Vol'] = +e.target.value;
+  s.jam[p] = true; // moving a silent instrument's slider brings it back
+  setVolumes();
+};
+$('mix').onclick = () => $('mixer').showModal();
+$('mixdone').onclick = () => $('mixer').close();
+$('mixer').onclick = e => { if (e.target === $('mixer') && e.clientY < $('mixer').getBoundingClientRect().top) $('mixer').close() }; // a tap outside
+$('mixreset').onclick = () => { for (const [p] of PARTS) s.jam[p + 'Vol'] = 100; setVolumes() };
 $('parts').onclick = e => {
-  const b = e.target.closest('button');
+  const b = e.target.closest('[data-p]');
   if (!b) return;
   s.jam[b.dataset.p] = !s.jam[b.dataset.p];
   if (ctx) {
