@@ -102,7 +102,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
 #play { background: var(--solid); color: var(--on-solid) }
 #play.playing { background: #c42e1d; color: #fff }
 
-@media (orientation: portrait) and (max-height: 620px) {
+@media (orientation: portrait) and (max-height: 690px) {
   main { gap: 6px; padding-top: env(safe-area-inset-top, 0px); padding-bottom: 10px }
   #neck { height: 84px }
   #tempo output { font-size: min(17vh, 28vw) }
@@ -125,6 +125,14 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
   #subs { grid-area: 3 / 2 }
   #go { grid-column: 1 / -1 }
   #go button { height: 56px }
+}
+
+/* Netlify's free plan pins a 201 x 64 badge to the bottom right: keep clear of it */
+@media (orientation: portrait) or (min-height: 501px) {
+  body:has(#nl-badge-frame) main { padding-bottom: 68px }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(#nl-badge-frame) #go { margin-right: max(0px, 196px - env(safe-area-inset-right, 0px)) }
 }
 </style>
 </head>
