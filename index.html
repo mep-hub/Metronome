@@ -169,6 +169,8 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 #pitch > span { font-size: 15px; opacity: .45; transition: opacity .15s }
 #tuner[data-state=low] .flat, #tuner[data-state=high] .sharp { opacity: 1 }
 #advice { min-height: 2.6em; display: grid; place-items: center }
+#level { width: 120px; max-width: 100%; height: 6px; margin: 4px auto 0; border-radius: 3px; overflow: hidden; background: var(--track) }
+#level i { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .08s linear }
 #strings { display: flex; justify-content: space-between; gap: 6px }
 #strings button { position: relative; flex: 0 1 52px; aspect-ratio: 1; border-radius: 50%; font-size: 18px; font-weight: 700 }
 #strings .now, #roots .now { background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1)); color: var(--on-solid) }
@@ -295,7 +297,7 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   </div>
   <div id="pitch">
     <span class="flat">Flat</span>
-    <div><div id="note">–</div><div id="advice" role="status"></div></div>
+    <div><div id="note">–</div><div id="advice" role="status"></div><div id="level" aria-hidden="true"><i></i></div></div>
     <span class="sharp">Sharp</span>
   </div>
   <fieldset id="strset"><legend id="strlabel"></legend><div id="strings"></div></fieldset>
@@ -610,7 +612,7 @@ function findPitch(x, rate) {
   let mean = 0, power = 0;
   for (const v of x) mean += v / n;
   for (let i = 0; i < n; i++) { x[i] -= mean; power += x[i] * x[i] }
-  if (Math.sqrt(power / n) < 0.0015) return 0;
+  if (Math.sqrt(power / n) < 0.0001) return 0;
   const match = new Float32Array(last + 1);
   let m = 2 * power;
   for (let lag = 0; lag <= last; lag++) {
@@ -694,44 +696,71 @@ function reading(hz, now) {
   drawStrings(i);
 }
 
-async function listen() {
+// plain: a second try with the phone's own sound processing left on
+async function listen(plain = false) {
   stop();
   const mine = mic = { ctx: null, stream: null, timer: 0 };
   listening(true);
   rest('Waiting for the microphone');
   try {
     // "playback", which the metronome uses, would block the microphone on iPhone
-    try { navigator.audioSession.type = 'play-and-record' } catch {}
-    mine.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    mine.ctx.resume().catch(() => {});
-    // Phone-call clean-up treats a ringing string as noise, so turn it off.
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    try { navigator.audioSession.type = plain ? 'auto' : 'play-and-record' } catch {}
+    // Phone-call clean-up treats a ringing string as noise, so ask for it off.
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: plain || { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     if (mic !== mine) return stream.getTracks().forEach(k => k.stop());
     mine.stream = stream;
     stream.getAudioTracks()[0].onended = () => { if (mic === mine) mute() };
-    await mine.ctx.resume();
-    if (mic !== mine) return;
-    const rumble = mine.ctx.createBiquadFilter(), ear = mine.ctx.createAnalyser(), silent = mine.ctx.createGain();
-    rumble.type = 'highpass';
-    rumble.frequency.value = 45;
+    // Only now: on iPhone, audio set up before the microphone opens can stay silent.
+    const c = mine.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    c.resume().catch(() => {});
+    const low = c.createBiquadFilter(), high = c.createBiquadFilter(), ear = c.createAnalyser(), silent = c.createGain();
+    low.type = 'highpass';
+    low.frequency.value = 45;
+    high.type = 'lowpass'; // less hiss, so quiet strings are easier to find
+    high.frequency.value = 1200;
     ear.fftSize = 4096;
     silent.gain.value = 0; // nothing is played, but Safari only runs audio that leads to the output
-    mine.ctx.createMediaStreamSource(stream).connect(rumble).connect(ear).connect(silent).connect(mine.ctx.destination);
-    const wave = new Float32Array(ear.fftSize);
+    mine.source = c.createMediaStreamSource(stream); // kept, or Safari may drop it
+    mine.source.connect(low).connect(high).connect(ear).connect(silent).connect(c.destination);
+    const wave = new Float32Array(ear.fftSize), opened = performance.now();
+    let sound = opened, unclear = 0;
     heard = 0;
     say('Pluck a string');
     mine.timer = setInterval(() => {
+      const now = performance.now();
+      if (c.state !== 'running') {
+        c.resume().catch(() => {});
+        if (now - opened > 1000) say('Tap the screen to start listening');
+        sound = now;
+        return;
+      }
       ear.getFloatTimeDomainData(wave);
-      reading(findPitch(wave, mine.ctx.sampleRate), performance.now());
+      let power = 0;
+      for (const v of wave) power += v * v / wave.length;
+      const db = 10 * Math.log10(power + 1e-12);
+      $('level').firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (db + 80) / 65))})`;
+      if (db > -110) sound = now; // even a silent room is louder than this
+      else if (now - sound > 1500) {
+        if (!plain) { mute(); listen(true) }
+        else say('No sound is reaching the app. Close the app fully, then reopen it.');
+        return;
+      }
+      if ($('advice').textContent.startsWith('Tap the screen')) say('Pluck a string');
+      const hz = findPitch(wave, c.sampleRate);
+      unclear = hz ? 0 : db > -55 ? unclear + 1 : unclear;
+      reading(hz, now);
+      if (unclear > 80 && !heard) say('I hear sound, but no clear note. Pluck one string, close to the phone.');
     }, 60);
     keepAwake(true);
   } catch (e) {
     if (mic !== mine) return;
     mute();
     say(e.name === 'NotAllowedError' ? 'Microphone is blocked. Allow it for this site, then try again.'
-      : e.name === 'NotFoundError' ? 'No microphone found' : "Couldn't use the microphone. Try again.");
+      : e.name === 'NotFoundError' ? 'No microphone found' : `Couldn't use the microphone (${e.name}). Try again.`);
   }
 }
+// iOS may need a tap before it lets audio run
+document.addEventListener('click', () => { if (mic && mic.ctx && mic.ctx.state !== 'running') mic.ctx.resume().catch(() => {}) });
 function mute() {
   if (!mic) return;
   const { ctx: c, stream, timer: k } = mic;
@@ -741,6 +770,7 @@ function mute() {
   if (c) c.close().catch(() => {});
   keepAwake(false);
   listening(false);
+  $('level').firstChild.style.transform = '';
   rest(IDLE);
 }
 function listening(on) {
