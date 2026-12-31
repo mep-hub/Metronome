@@ -28,8 +28,8 @@ The band is made of recordings: guitar and bass from [tonejs-instruments](https:
 
 ## Put it on an iPhone
 
-Open https://surf-green-metronome.netlify.app in Safari, then Share → Add to Home Screen.
+Open https://mep-hub.github.io/Metronome/ in Safari, then Share → Add to Home Screen.
 
-Netlify deploys every push to `claude/adoring-thompson-pi9vhj` to the live site.
+GitHub Pages publishes every push to `claude/adoring-thompson-pi9vhj` to that address.
 
 The click stops when the phone locks or you switch apps, because iOS pauses web pages in the background.
