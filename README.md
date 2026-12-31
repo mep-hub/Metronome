@@ -15,6 +15,6 @@ A metronome web app for iPhone. Plain HTML, CSS and JavaScript with no build ste
 
 Open https://surf-green-metronome.netlify.app in Safari, then Share → Add to Home Screen.
 
-The site is uploaded to Netlify by hand; pushing to GitHub does not update it. Upload `index.html`, `sw.js`, `manifest.webmanifest` and the two icons.
+Netlify deploys every push to `claude/adoring-thompson-pi9vhj` to the live site. An update shows up the second time the app is opened.
 
 The click stops when the phone locks or you switch apps, because iOS pauses web pages in the background.
