@@ -18,7 +18,9 @@ Listens through the microphone; the sound is analysed on the phone and never lea
 
 ## Jam
 
-Backing tracks of drums, bass and guitar in any major or minor key, in 17 styles and 30 chord sequences, with the current chord's fingering shown. Any instrument can be switched off.
+A backing band to improvise over, on one chord or 30 chord sequences, in any major or minor key and 17 styles. Simple keeps a plain steady groove; Full adds fills, ghost notes and moving bass lines. Drums, bass, guitar and keys can each be switched off. The diagram shows the current chord or the notes to solo with.
+
+Every sound is generated in the page; there are no audio files.
 
 ## Run
 
@@ -28,6 +30,6 @@ Backing tracks of drums, bass and guitar in any major or minor key, in 17 styles
 
 Open https://surf-green-metronome.netlify.app in Safari, then Share → Add to Home Screen.
 
-Netlify deploys every push to `claude/adoring-thompson-pi9vhj` to the live site. An update shows up the second time the app is opened.
+Netlify deploys every push to `claude/adoring-thompson-pi9vhj` to the live site.
 
 The click stops when the phone locks or you switch apps, because iOS pauses web pages in the background.

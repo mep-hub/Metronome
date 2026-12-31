@@ -210,11 +210,13 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 .pick { display: flex; align-items: center; position: relative }
 .pick select { width: 100% }
 .pick svg { position: absolute; right: 16px; pointer-events: none }
-#jtempo { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center }
-#jtempo .step { height: 44px; width: 60px; border-radius: 99px }
+#jview { min-height: 34px; margin-top: 8px; padding: 0 12px; border-radius: 99px; font-size: 14px; background: var(--track); white-space: nowrap }
+#jfeel { margin: 0 }
+#jtempo { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center }
+#jtempo .step { height: 44px; width: 48px; border-radius: 99px }
 #jtempo b { font-size: 24px; font-variant-numeric: tabular-nums }
 #parts { display: flex; gap: 8px }
-#parts button { flex: 1; height: 42px; border-radius: 99px; font-size: 15px }
+#parts button { flex: 1; height: 42px; border-radius: 99px; font-size: 14px }
 
 @media (max-width: 380px) { #tabs label { font-size: 13px } }
 
@@ -268,7 +270,10 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   #now { grid-area: 2 / 1 / 5 / 2 }
   #jdiagram { height: min(150px, 42vh) }
   #now h1 { font-size: 40px }
-  #jam .pair, #jam > .pick, #jtempo { grid-column: 2 }
+  #jam > .pair, #jam > .pick { grid-column: 2 }
+  #jtempo { grid-template-columns: 38px 1fr 38px }
+  #jtempo .step { width: 38px; height: 38px }
+  #jtempo b { font-size: 20px }
   #parts { grid-area: 5 / 1; align-items: center }
   #jamgo { grid-area: 5 / 2; height: 52px; width: auto }
   #tempo { grid-area: 2 / 1 }
@@ -363,19 +368,19 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   <div id="jamneck" aria-hidden="true"></div>
   <div id="now">
     <div id="jdiagram" class="diagram" role="img"></div>
-    <div><h1 id="jchord"></h1><p id="jnext"></p><div id="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p id="jsolo"></p></div>
+    <div><h1 id="jchord"></h1><p id="jnext"></p><div id="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button id="jview"></button></div>
   </div>
   <div class="pair">
     <div class="pick"><select id="jkey" aria-label="Key"></select><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div>
     <div class="pick"><select id="jstyle" aria-label="Style"></select><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div>
   </div>
   <div class="pick"><select id="jprog" aria-label="Chord sequence"></select><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div>
-  <div id="jtempo">
+  <div class="pair"><div id="jtempo">
     <button class="step" id="jdown" aria-label="Slower"><svg width="24" height="24" viewBox="0 0 28 28"><path d="M5 14h18"/></svg></button>
-    <div><b id="jbpm"></b> beats per minute</div>
+    <b id="jbpm" aria-label="Beats per minute"></b>
     <button class="step" id="jup" aria-label="Faster"><svg width="24" height="24" viewBox="0 0 28 28"><path d="M5 14h18M14 5v18"/></svg></button>
-  </div>
-  <div id="parts" role="group" aria-label="Instruments"><button data-p="drums">Drums</button><button data-p="bass">Bass</button><button data-p="guitar">Guitar</button></div>
+  </div><fieldset id="jfeel" aria-label="Backing"><div class="seg"></div></fieldset></div>
+  <div id="parts" role="group" aria-label="Instruments"><button data-p="drums">Drums</button><button data-p="bass">Bass</button><button data-p="guitar">Guitar</button><button data-p="keys">Keys</button></div>
   <button id="jamgo"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="run" d="M5 3l12 7-12 7z"/><path class="halt" d="M4 4h12v12H4z"/></svg><span>Start</span></button>
 </main>
 
@@ -391,7 +396,7 @@ const freshLevels = n => Array.from({ length: n }, (_, i) => i ? NORMAL : ACCENT
 
 // ---- Settings, remembered between visits ----
 const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click', tuning: 'standard', root: 0, kind: 'major',
-  jam: { key: 7, minor: false, prog: 'pop', style: 'folk', bpm: 96, drums: true, bass: true, guitar: true } };
+  jam: { key: 7, minor: false, prog: 'pop', style: 'folk', bpm: 96, drums: true, bass: true, guitar: true, keys: true, full: false, scale: false }, tool: 0 };
 try {
   const old = JSON.parse(localStorage.getItem(KEY)) || {};
   if (Number.isFinite(old.bpm)) s.bpm = clamp(old.bpm);
@@ -402,6 +407,7 @@ try {
   if (typeof old.tuning === 'string') s.tuning = old.tuning;
   if (typeof old.kind === 'string') s.kind = old.kind;
   if (Number.isInteger(old.root) && old.root >= 0 && old.root < 12) s.root = old.root;
+  if ([0, 1, 2, 3].includes(old.tool)) s.tool = old.tool;
   if (old.jam) for (const k in s.jam) if (typeof old.jam[k] === typeof s.jam[k]) s.jam[k] = old.jam[k];
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} };
@@ -933,21 +939,28 @@ function spell(root, [half, letters]) {
 }
 
 let which = 0;
-function chordSvg(root, kind, { frets, fingers }, id) {
-  const notes = KINDS[kind][1];
-  const spelled = Object.fromEntries(notes.map(n => [(root + n[0]) % 12, spell(root, n)]));
-  const used = frets.filter(v => v > 0), first = Math.max(...used) <= 4 ? 1 : Math.min(...used);
-  const x = i => 42 + i * 34, y = f => 32 + (f - first + 1) * 47.5 - 24; // the wood: x 30-216, y 30-222
+// Four frets of neck. The wood itself is CSS, at x 30-216, y 30-222.
+function boardSvg(first, id, x, y) {
   let g = `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#77705f"/><stop offset=".4" stop-color="#fffef6"/><stop offset="1" stop-color="#5e574a"/></linearGradient></defs>`;
   for (let f = first; f < first + 4; f++) {
     if ([3, 5, 7, 9, 15].includes(f)) g += `<circle cx="127" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/>`;
     if (f === 12) g += `<circle cx="93" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/><circle cx="161" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/>`;
     g += `<rect x="30" y="${y(f) + 22}" width="186" height="4" fill="url(#${id})"/>`;
   }
-  g += first === 1 ? '<rect x="28" y="27" width="190" height="7" rx="2" fill="#f4f1e6"/>' : `<text x="14" y="${y(first) + 5}">${first}fr</text>`;
-  frets.forEach((v, i) => {
+  g += first === 1 ? '<rect x="28" y="27" width="190" height="7" rx="2" fill="#f4f1e6"/>' : `<text x="12" y="${y(first) + 5}">${first}</text>`;
+  for (let i = 0; i < 6; i++) {
     const w = 3.4 - i * 0.4;
     g += `<rect x="${x(i) - w / 2 + 1.5}" y="32" width="${w}" height="190" opacity=".4"/><rect x="${x(i) - w / 2}" y="32" width="${w}" height="190" fill="#d8d2c4"/>`;
+  }
+  return g;
+}
+function chordSvg(root, kind, { frets, fingers }, id) {
+  const notes = KINDS[kind][1];
+  const spelled = Object.fromEntries(notes.map(n => [(root + n[0]) % 12, spell(root, n)]));
+  const used = frets.filter(v => v > 0), first = Math.max(...used) <= 4 ? 1 : Math.min(...used);
+  const x = i => 42 + i * 34, y = f => 32 + (f - first + 1) * 47.5 - 24;
+  let g = boardSvg(first, id, x, y);
+  frets.forEach((v, i) => {
     g += `<text x="${x(i)}" y="20">${v === X ? '×' : v === 0 ? '○' : ''}</text>`;
     if (v !== X) g += `<text x="${x(i)}" y="243">${spelled[(STANDARD[i] + v) % 12]}</text>`;
   });
@@ -976,24 +989,34 @@ function drawChord() {
   return frets;
 }
 
-// A plucked string: a burst of noise going round a loop, softened each time
+// A plucked string: a burst of noise going round a loop, softened each time.
+// take: 0 or 1 for two slightly different guitars, or 'bass'. bright: a firm pick.
 const plucks = new Map();
-function pluck(rate, midi) {
-  const id = rate + '/' + midi;
+function pluck(rate, midi, take = 0, bright = 1) {
+  const id = [rate, midi, take, bright].join();
   if (plucks.has(id)) return plucks.get(id);
-  const buffer = new AudioBuffer({ length: Math.round(rate * 2.4), sampleRate: rate }), y = buffer.getChannelData(0);
-  const period = rate / (440 * 2 ** ((midi - 69) / 12)) - 0.5, n = Math.floor(period), part = period - n;
-  let soft = 0, peak = 0;
+  if (plucks.size >= 160) plucks.delete(plucks.keys().next().value); // drop the oldest: each is half a megabyte
+  const bass = take === 'bass', hz = 440 * 2 ** ((midi - 69) / 12);
+  const buffer = new AudioBuffer({ length: Math.round(rate * (bass ? 1.8 : 2.4)), sampleRate: rate }), y = buffer.getChannelData(0);
+  const period = rate / hz - 0.5, n = Math.floor(period), part = period - n;
+  const noise = new Float32Array(n + 1), softness = bass ? 0.16 : bright ? 0.6 : 0.35;
+  let soft = 0, mean = 0;
+  for (let i = 0; i <= n; i++) noise[i] = soft += (Math.random() * 2 - 1 - soft) * softness;
+  // picked near one end, which hollows the tone the way a real string does
+  const from = Math.max(1, Math.round(n * (bass ? 0.22 : 0.16))), burst = noise.map((v, i) => v - noise[(i + n + 1 - from) % (n + 1)]);
+  for (const v of burst) mean += v / (n + 1);
+  const keep = 0.5 * 0.001 ** (1 / (hz * (bass ? 3.2 : Math.max(1.6, 5 - midi / 20)))); // how long it rings
+  let power = 0;
   for (let i = 0; i < y.length; i++) {
-    if (i <= n) y[i] = soft += (Math.random() * 2 - 1 - soft) * 0.45;
+    if (i <= n) y[i] = burst[i] - mean; // no standing offset, which would thump
     else { // part-sample delay keeps high notes in tune
       const a = y[i - n], b = y[i - n - 1], c = i > n + 1 ? y[i - n - 2] : 0;
-      y[i] = 0.4985 * ((1 - part) * (a + b) + part * (b + c));
+      y[i] = keep * ((1 - part) * (a + b) + part * (b + c));
     }
-    peak = Math.max(peak, Math.abs(y[i]));
+    if (i < rate * 0.25) power += y[i] * y[i] / (rate * 0.25);
   }
-  const tail = rate * 0.3;
-  for (let i = 0; i < y.length; i++) y[i] *= Math.min(1, (y.length - i) / tail) / peak;
+  const tail = rate * 0.3, k = (bass ? 0.24 : 0.13) / Math.sqrt(power);
+  for (let i = 0; i < y.length; i++) y[i] = Math.max(-1, Math.min(1, y[i] * k)) * Math.min(1, (y.length - i) / tail, (i + 1) / 30);
   plucks.set(id, buffer);
   return buffer;
 }
@@ -1021,7 +1044,7 @@ function strum() {
   const c = ringing = new (window.AudioContext || window.webkitAudioContext)(), notes = pitches(drawChord());
   c.resume().then(() => {
     if (ringing !== c) return;
-    const [, last] = playNotes(c, c.destination, notes, c.currentTime + 0.03, 0.24, 0.035);
+    const [, last] = playNotes(c, c.destination, notes, c.currentTime + 0.03, 0.5, 0.035);
     last.onended = () => { if (ringing === c) hush() };
   }, () => {});
 }
@@ -1069,6 +1092,9 @@ const STYLE_GROUPS = [['Rock and pop', ['pop', 'rock', 'punk', 'heavy', 'ballad'
 const M = 'major', m = 'minor';
 const PROGS = { // group, name, then half steps above the key and chord type, one bar each
   major: {
+    one: ['One chord', 'Just', [[0, M]]],
+    one7: ['One chord', 'Just', [[0, '7']]],
+    onemaj7: ['One chord', 'Just', [[0, 'maj7']]],
     pop: ['Pop and folk', '', [[0, M], [7, M], [9, m], [5, M]]],
     doo: ['Pop and folk', '', [[0, M], [9, m], [5, M], [7, M]]],
     six: ['Pop and folk', '', [[9, m], [5, M], [0, M], [7, M]]],
@@ -1088,6 +1114,8 @@ const PROGS = { // group, name, then half steps above the key and chord type, on
     rag: ['Jazz', '', [[0, M], [9, '7'], [2, '7'], [7, '7']]],
   },
   minor: {
+    one: ['One chord', 'Just', [[0, m]]],
+    one7: ['One chord', 'Just', [[0, 'm7']]],
     down: ['Pop and rock', '', [[0, m], [10, M], [8, M], [10, M]]],
     epic: ['Pop and rock', '', [[0, m], [8, M], [3, M], [10, M]]],
     bright: ['Pop and rock', '', [[0, m], [3, M], [10, M], [5, M]]],
@@ -1111,93 +1139,350 @@ const keyNote = (n, key = s.jam.key, mo = mode()) =>
   (WITH_SHARPS[mo].includes(key) && !(mo === 'major' && [3, 8, 10].includes((n - key + 12) % 12)) ? SHARPS : FLATS)[n % 12];
 const chordName = ([root, kind]) => keyNote(root) + { major: '', minor: 'm', '7': '7', maj7: 'maj7', m7: 'm7', m7b5: 'm7♭5' }[kind];
 
-// The band
-const kick = (t, g) => tone(t, 'triangle', 420, 0.75 * g, 0.18, 55);
-const snare = (t, g) => { noise(t, 'highpass', 1500, 0.4 * g, 0.13); tone(t, 'triangle', 220, 0.25 * g, 0.09, 160) };
-const hat = (t, g) => noise(t, 'highpass', 7500, 0.16 * g, 0.04);
-function bassNote(t, midi, length) {
-  const osc = ctx.createOscillator(), dull = ctx.createBiquadFilter();
-  osc.type = 'sawtooth'; // its overtones carry the note on a phone speaker
-  osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
-  dull.type = 'lowpass';
-  dull.frequency.value = 750;
-  osc.connect(dull);
-  fade(dull, t, 0.4, length);
-  osc.start(t);
-  osc.stop(t + length + 0.01);
+// The band's sound: guitar, drums, long notes. [guitar, snare, cymbal, keys]
+const SOUND = {
+  pop: ['acoustic', 'snare', 'hat', 'pad'], rock: ['crunch', 'snare', 'hat', 'pad'], punk: ['crunch', 'snare', 'hat', 'pad'],
+  heavy: ['crunch', 'snare', 'hat', 'pad'], ballad: ['clean', 'rim', 'hat', 'piano'], folk: ['acoustic', 'brush', 'shaker', 'pad'],
+  finger: ['acoustic', 'brush', 'shaker', 'pad'], country: ['clean', 'snare', 'hat', 'pad'], waltz: ['acoustic', 'brush', 'shaker', 'pad'],
+  blues: ['clean', 'snare', 'hat', 'piano'], soul: ['clean', 'snare', 'hat', 'piano'], funk: ['clean', 'snare', 'hat', 'piano'],
+  disco: ['clean', 'snare', 'hat', 'pad'], jazz: ['clean', 'brush', 'ride', 'piano'], bossa: ['acoustic', 'rim', 'shaker', 'piano'],
+  reggae: ['clean', 'rim', 'hat', 'piano'], ska: ['clean', 'snare', 'hat', 'piano'],
+};
+const TAU = 2 * Math.PI, rand = () => Math.random() * 2 - 1;
+
+// Sounds are worked out once, a few versions of each so repeats aren't identical
+const samples = new Map();
+function sample(rate, id, seconds, fill) {
+  const key = rate + '/' + id;
+  if (!samples.has(key)) {
+    const b = new AudioBuffer({ length: Math.round(rate * seconds), sampleRate: rate });
+    fill(b.getChannelData(0), rate);
+    samples.set(key, b);
+  }
+  return samples.get(key);
 }
-// Evens out the full band, then rounds off any peak so it can never crackle
+function level(y, rate, loud, seconds) { // same loudness for every note, with a smooth end
+  const n = Math.min(y.length, Math.round(rate * seconds)), tail = Math.min(y.length / 3, rate * 0.25);
+  let power = 0;
+  for (let i = 0; i < n; i++) power += y[i] * y[i] / n;
+  const k = loud / Math.sqrt(power);
+  for (let i = 0; i < y.length; i++) y[i] *= k * Math.min(1, (y.length - i) / tail);
+}
+function thin(y, times, k) { // removes lows
+  for (let t = 0; t < times; t++) for (let i = 0, last = 0, o = 0; i < y.length; i++) { const v = y[i]; o = k * (o + v - last); last = v; y[i] = o }
+}
+const metal = (t, r) => [2.05, 3.04, 3.7, 5.23, 5.4, 8].reduce((a, f) => a + Math.sign(Math.sin(TAU * f * 1040 * r * t)), 0) / 6;
+const DRUMS = {
+  kick: [0.45, (y, r) => {
+    let phase = 0;
+    for (let i = 0; i < y.length; i++) {
+      const t = i / r;
+      phase += TAU * (50 + 150 * Math.exp(-t * 32)) / r;
+      y[i] = Math.tanh(2.6 * Math.sin(phase) * Math.exp(-t * 9)) + rand() * 0.35 * Math.exp(-t * 260); // drive and click carry it on small speakers
+    }
+    level(y, r, 0.25, 0.12);
+  }],
+  snare: [0.32, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = rand();
+    thin(y, 1, 0.86);
+    for (let i = 0; i < y.length; i++) {
+      const t = i / r;
+      y[i] = y[i] * 0.75 * Math.exp(-t * 19) + (Math.sin(TAU * 188 * t) + 0.6 * Math.sin(TAU * 331 * t)) * 0.55 * Math.exp(-t * 30);
+    }
+    level(y, r, 0.27, 0.08);
+  }],
+  brush: [0.3, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = rand();
+    thin(y, 1, 0.8);
+    for (let i = 0; i < y.length; i++) { const t = i / r; y[i] *= Math.min(1, t / 0.012) * Math.exp(-t * 17) }
+    level(y, r, 0.12, 0.12);
+  }],
+  rim: [0.09, (y, r) => {
+    for (let i = 0; i < y.length; i++) { const t = i / r; y[i] = (Math.sin(TAU * 1650 * t) + 0.8 * Math.sin(TAU * 520 * t)) * Math.exp(-t * 75) + rand() * 0.4 * Math.exp(-t * 500) }
+    level(y, r, 0.2, 0.03);
+  }],
+  hat: [0.09, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = metal(i / r, 1) + rand() * 0.7;
+    thin(y, 3, 0.55);
+    for (let i = 0; i < y.length; i++) y[i] *= Math.exp(-i / r * 55);
+    level(y, r, 0.1, 0.04);
+  }],
+  open: [0.5, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = metal(i / r, 1) + rand() * 0.7;
+    thin(y, 3, 0.55);
+    for (let i = 0; i < y.length; i++) y[i] *= Math.exp(-i / r * 9);
+    level(y, r, 0.085, 0.1);
+  }],
+  ride: [0.9, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = metal(i / r, 0.83) + rand() * 0.25;
+    thin(y, 3, 0.5);
+    for (let i = 0; i < y.length; i++) { const t = i / r; y[i] = y[i] * 0.6 * Math.exp(-t * 6) + 0.12 * Math.sin(TAU * 3340 * t) * Math.exp(-t * 22) }
+    level(y, r, 0.075, 0.1);
+  }],
+  shaker: [0.12, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = rand();
+    thin(y, 2, 0.6);
+    for (let i = 0; i < y.length; i++) { const t = i / r; y[i] *= Math.min(1, t / 0.022) * Math.exp(-Math.max(0, t - 0.022) * 45) }
+    level(y, r, 0.075, 0.07);
+  }],
+  crash: [1.9, (y, r) => {
+    for (let i = 0; i < y.length; i++) y[i] = metal(i / r, 0.71) * 0.6 + rand();
+    thin(y, 2, 0.6);
+    for (let i = 0; i < y.length; i++) y[i] *= Math.exp(-i / r * 2.8);
+    level(y, r, 0.1, 0.3);
+  }],
+};
+
+// One place for the whole mix: each player has a channel, a shared room, then a limiter
+const curve = f => Float32Array.from({ length: 2049 }, (_, i) => f(i / 1024 - 1));
 function mixer(c) {
-  const even = c.createDynamicsCompressor(), master = c.createGain(), limit = c.createWaveShaper();
-  even.threshold.value = -14;
-  even.attack.value = 0.001;
-  master.gain.value = 0.7;
-  limit.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1; return Math.abs(x) < 0.6 ? x : Math.sign(x) * (0.6 + 0.3 * Math.tanh((Math.abs(x) - 0.6) / 0.3)) });
-  even.connect(master).connect(limit).connect(c.destination);
-  return even;
+  const gain = v => { const g = c.createGain(); g.gain.value = v; return g };
+  const eq = (type, freq, boost = 0, q = 0.8) => { const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.gain.value = boost; f.Q.value = q; return f };
+  const chain = (...n) => { n.reduce((a, b) => (a.connect(b), b)); return n[0] };
+  const pan = v => { if (!c.createStereoPanner) return gain(1); const p = c.createStereoPanner(); p.pan.value = v; return p };
+
+  const glue = c.createDynamicsCompressor(), limit = c.createWaveShaper();
+  glue.threshold.value = -20; glue.ratio.value = 3; glue.knee.value = 10; glue.attack.value = 0.008; glue.release.value = 0.16;
+  // rounds off peaks, and can't pass 0.95 however loud the band gets
+  limit.curve = curve(v => { const x = 2 * v, a = Math.abs(x); return a < 0.6 ? x : Math.sign(x) * (0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)) });
+  chain(glue, gain(0.38), limit, c.destination);
+
+  const room = c.createConvolver(), n = Math.round(c.sampleRate * 1.1), air = c.createBuffer(2, n, c.sampleRate);
+  for (const side of [0, 1]) {
+    const y = air.getChannelData(side);
+    for (let i = 0, soft = 0; i < n; i++) { const t = i / c.sampleRate; soft += (rand() - soft) * (0.15 + 0.6 * Math.exp(-t * 7)); y[i] = t < 0.012 ? 0 : soft * Math.exp(-t * 6) }
+  }
+  room.buffer = air;
+  chain(room, eq('highpass', 220), glue);
+
+  const channel = (volume, wet, ...shape) => {
+    const end = gain(volume), send = gain(wet);
+    end.connect(glue); end.connect(send); send.connect(room);
+    return chain(...shape, end);
+  };
+  const warm = c.createWaveShaper(), amp = side => {
+    const drive = c.createWaveShaper(), start = eq('highpass', 90);
+    drive.curve = curve(x => Math.tanh(7 * x + 0.25) - Math.tanh(0.25)); drive.oversample = '2x';
+    chain(start, drive, eq('highpass', 110), eq('peaking', 1700, 4), eq('lowpass', 3900), eq('lowpass', 4600), side);
+    return start;
+  };
+  warm.curve = curve(x => Math.tanh(2.2 * x) / 1.6);
+  const guitar = {
+    // a wooden body's resonances, a clean amp, and a driven one through a speaker cabinet
+    acoustic: channel(0.85, 0.2, eq('highpass', 90), eq('peaking', 125, 3, 1.4), eq('peaking', 230, 2.5, 1.4), eq('peaking', 900, -3), eq('highshelf', 3200, 5)),
+    clean: channel(0.85, 0.26, eq('highpass', 130), eq('peaking', 450, 2), eq('peaking', 2400, 3), eq('lowpass', 5200)),
+    crunch: channel(0.15, 0.16, gain(1)),
+  };
+  const sides = {}; // the same part played twice, left and right
+  for (const k in guitar) sides[k] = [-0.6, 0.6].map(v => { const side = chain(pan(v), guitar[k]); return k === 'crunch' ? amp(side) : side });
+  return {
+    glue, sides,
+    drums: channel(0.95, 0.1, gain(1)), top: chain(pan(0.25), channel(1.6, 0.05, gain(1))), snare: channel(1.15, 0.24, gain(1)),
+    bass: channel(0.42, 0, eq('highpass', 34), warm, eq('peaking', 750, 4), eq('lowpass', 2600)),
+    pad: channel(0.3, 0.45, eq('lowpass', 1500), eq('highpass', 170)),
+    piano: channel(0.34, 0.35, eq('highpass', 140)),
+  };
 }
-let strummed = null;
-function band(t, step, bar, stepTime) {
-  const p = STYLES[s.jam.style][2], [root, kind] = bars()[bar];
-  const loud = { x: 1, o: 0.4 };
-  if (s.jam.drums) for (const [name, hit] of [['kick', kick], ['snare', snare], ['hat', hat]]) {
-    if (loud[p[name][step]]) hit(t, loud[p[name][step]]);
+
+function hit(name, t, loud, to, rateShift = 0) {
+  const src = ctx.createBufferSource(), g = ctx.createGain(), take = Math.floor(Math.random() * 3);
+  src.buffer = sample(ctx.sampleRate, name + take, ...DRUMS[name]);
+  src.playbackRate.value = 1 + rateShift + rand() * 0.012;
+  g.gain.value = loud * (0.92 + Math.random() * 0.16);
+  src.connect(g).connect(to);
+  src.start(t);
+}
+function pianoNote(midi) {
+  return sample(ctx.sampleRate, 'piano' + midi, 2.8, (y, r) => {
+    const w = TAU * 440 * 2 ** ((midi - 69) / 12);
+    for (let i = 0; i < y.length; i++) { const t = i / r; y[i] = (Math.sin(w * t + 1.5 * Math.exp(-t * 4) * Math.sin(w * t)) + 0.16 * Math.sin(w * 7 * t) * Math.exp(-t * 14)) * Math.exp(-t * 1.3) * Math.min(1, t / 0.004) }
+    level(y, r, 0.12, 0.5);
+  });
+}
+// Chord notes gathered round middle C, so changes move as little as possible
+const close = (root, kind) => KINDS[kind][1].map(([d]) => 53 + ((root + d - 53) % 12 + 12) % 12);
+const bassRoot = root => 33 + (root + 3) % 12; // A1 to G♯2
+const powerChord = (root, kind) => { const low = 40 + (root + 8) % 12; return [low, low + KINDS[kind][1][2][0], low + 12] };
+const strumNotes = (root, kind) => SOUND[s.jam.style][0] === 'crunch' ? powerChord(root, kind) : pitches(shapesFor(root, kind)[0].frets);
+
+let desk = null, strummed = [], held = null, slapped = null;
+function damp(t, quick = 0.018) {
+  for (const { g, all } of strummed) { g.gain.setTargetAtTime(0, t, quick); for (const n of all) n.stop(t + quick * 8) }
+  strummed = [];
+}
+function strumBand(notes, t, loud, gap, bright) {
+  strummed = desk.sides[SOUND[s.jam.style][0]].map((to, side) => {
+    const g = ctx.createGain(), all = [], late = side * (0.004 + Math.random() * 0.007);
+    g.gain.setValueAtTime(loud * (0.92 + Math.random() * 0.16), t);
+    g.connect(to);
+    notes.forEach((m, k) => {
+      const n = ctx.createBufferSource();
+      n.buffer = pluck(ctx.sampleRate, m, side, bright);
+      n.connect(g);
+      n.start(t + late + k * gap);
+      all.push(n);
+    });
+    return { g, all };
+  });
+}
+function holdChord(t, root, kind, length, loud) {
+  const type = SOUND[s.jam.style][3], g = ctx.createGain(), end = t + length;
+  g.connect(desk[type]);
+  held = g;
+  for (const midi of close(root, kind)) {
+    if (type === 'piano') {
+      const n = ctx.createBufferSource();
+      n.buffer = pianoNote(midi);
+      n.connect(g);
+      n.start(t + Math.random() * 0.012);
+      n.stop(end + 0.4);
+    } else for (const off of [-6, 5]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      o.detune.value = off + rand() * 2;
+      o.connect(g);
+      o.start(t);
+      o.stop(end + 0.5);
+    }
   }
-  const b = p.bass[step];
-  if (s.jam.bass && b !== '.') {
-    const [, [third], [fifth]] = KINDS[kind][1], low = 40 + (root + 8) % 12; // lowest E and up
-    let hold = 1;
-    while (step + hold < p.bass.length && p.bass[step + hold] === '.') hold++;
-    bassNote(t, low + { 1: 0, 3: third, 5: fifth, 6: 9, 8: 12 }[b], Math.min(hold * stepTime * 0.95, 1.2));
+  const top = loud * (type === 'piano' ? 1 : 0.075);
+  g.gain.setValueAtTime(type === 'piano' ? top : 0, t);
+  if (type === 'pad') g.gain.linearRampToValueAtTime(top, t + Math.min(0.18, length / 3));
+  g.gain.setTargetAtTime(0, end, 0.07);
+}
+
+function band(t, step, bar, stepTime, count) {
+  const style = s.jam.style, [, , p, perBar = 4] = STYLES[style], [, snare, cymbal] = SOUND[style];
+  const all = bars(), [root, kind] = all[bar], n = p.kick.length, full = s.jam.full, beatSteps = n / perBar;
+  const loose = () => t + Math.random() * 0.006; // nobody plays exactly on the grid
+  const gentle = snare !== 'snare';
+
+  if (s.jam.drums) {
+    const fill = full && !gentle && count % 8 === 7 && step >= n - beatSteps;
+    // Simple leaves out the soft in-between hits, unless that part is all soft
+    const plays = (part, c) => c === 'x' ? 1 : c === 'o' && (full || !part.includes('x')) ? 0.42 : 0;
+    const k = plays(p.kick, p.kick[step]), sn = plays(p.snare, p.snare[step]);
+    if (k) hit('kick', t, k === 1 ? 1 : 0.65, desk.drums);
+    if (fill) hit('snare', loose(), 0.5 + 0.5 * (step - n + beatSteps) / beatSteps, desk.snare);
+    else if (sn) hit(snare, loose(), snare === 'snare' ? sn : 0.95, desk.snare);
+    const c = p.hat[step];
+    if (c !== '.' && !fill) hit(cymbal, loose(), (c === 'x' ? 1 : 0.55) * (step % beatSteps ? 0.8 : 1), desk.top);
+    if (full && !gentle && step === n - Math.ceil(beatSteps / 2) && count % 4 === 1) hit('open', t, 0.7, desk.top);
+    if (full && !gentle && step === 0 && count && count % 8 === 0) hit('crash', t, 0.8, desk.top);
   }
+
+  if (s.jam.bass) {
+    const line = full ? p.bass : p.bass.replace(/[356]/g, '.'), b = line[step];
+    if (b !== '.') {
+      const [, [third], [fifth]] = KINDS[kind][1], next = bassRoot(all[(bar + 1) % all.length][0]);
+      let hold = 1;
+      while (step + hold < n && line[step + hold] === '.') hold++;
+      let note = bassRoot(root) + { 1: 0, 3: third, 5: fifth, 6: 9, 8: 12 }[b];
+      // walking lines lead into the next chord from a half step away
+      if (full && ['jazz', 'blues'].includes(style) && step >= n - beatSteps && next !== bassRoot(root)) note = next + (next > bassRoot(root) ? -1 : 1);
+      const src = ctx.createBufferSource(), g = ctx.createGain(), end = t + hold * stepTime * (style === 'reggae' || style === 'ska' ? 0.8 : 0.96);
+      if (slapped) slapped.gain.setTargetAtTime(0, t, 0.008);
+      src.buffer = pluck(ctx.sampleRate, note, 'bass');
+      g.gain.setValueAtTime(step ? 0.85 : 1, t);
+      g.gain.setTargetAtTime(0, end, 0.02);
+      src.connect(g).connect(desk.bass);
+      src.start(t);
+      src.stop(end + 0.2);
+      slapped = g;
+    }
+  }
+
+  const half = perBar === 4 ? n / 2 : n;
+  if (s.jam.keys && (step === 0 || full && step === half && SOUND[style][3] === 'piano')) {
+    const length = (full && SOUND[style][3] === 'piano' ? half : n) * stepTime;
+    holdChord(t, root, kind, length * 0.97, step ? 0.7 : 1);
+  }
+
   const g = p.guitar[step];
   if (s.jam.guitar && g !== '.') {
-    const notes = pitches(shapesFor(root, kind)[0].frets);
-    if (g === 'p') { // roll up and back down the chord
-      const top = notes.slice(-4), order = [0, 1, 2, 3, 2, 1];
-      if (step === 0 && strummed) strummed.gain.setTargetAtTime(0, t, 0.03);
-      const first = step === 0 ? notes[0] : top[order[(p.guitar.slice(0, step).split('p').length - 1) % 6]];
-      strummed = playNotes(ctx, out, [first], t, 0.32, 0)[0];
+    const notes = strumNotes(root, kind), accent = step % beatSteps ? 0.8 : 1;
+    if (g === 'p') { // roll up and back down the chord, letting notes ring together
+      if (step === 0) damp(t, 0.05);
+      const top = notes.slice(-4), order = [0, 1, 2, 3, 2, 1], old = strummed;
+      strumBand([step === 0 ? notes[0] : top[order[(p.guitar.slice(0, step).split('p').length - 1) % 6]]], loose(), step ? 0.85 : 1.1, 0, step ? 0 : 1);
+      strummed = [...old, ...strummed];
       return;
     }
-    if (strummed) strummed.gain.setTargetAtTime(0, t, 0.012); // the hand stops the last chord
-    const up = g === 'U', set = up ? notes.slice(-4).reverse() : g === 's' ? notes.slice(-4) : notes;
-    strummed = playNotes(ctx, out, set, t, up ? 0.13 : 0.18, g === 's' ? 0.006 : 0.012)[0];
-    if (g === 's') strummed.gain.setTargetAtTime(0, t + 0.07, 0.025);
+    damp(t, 0.012); // the hand stops the last chord
+    if (g === 's') { strumBand(notes.slice(-4), t, 0.5 * accent, 0.004, 1); damp(t + 0.085, 0.02) }
+    else if (g === 'U') strumBand(notes.slice(-4).reverse(), loose(), 0.34, 0.007, 0);
+    else strumBand(notes, loose(), 0.45 * accent, notes.length > 3 ? 0.009 : 0.003, step ? 0 : 1);
   }
 }
 
 // Playing it
-let jamBar = -1, jamStep = 0, page = '';
+let jamBar = -1, jamStep = 0, jamCount = 0, page = '', board = '', seen = -1; // seen: the bar being heard, a moment behind the one being booked
 const steps = () => STYLES[s.jam.style][2].kick.length, beats = () => STYLES[s.jam.style][3] || 4;
-function warmUp() { // make the guitar notes before they are needed
-  if (ctx) for (const [root, kind] of bars()) pitches(shapesFor(root, kind)[0].frets).forEach(n => pluck(ctx.sampleRate, n));
+// Everything the band will need, as a list of small jobs
+function sounds() {
+  const rate = ctx.sampleRate, [, snare, cymbal, keys] = SOUND[s.jam.style], line = STYLES[s.jam.style][2].bass, jobs = [];
+  for (const d of ['kick', 'rim', snare, cymbal, ...(s.jam.full && snare === 'snare' ? ['open', 'crash'] : [])]) {
+    for (const take of [0, 1, 2]) jobs.push(() => sample(rate, d + take, ...DRUMS[d]));
+  }
+  for (const [root, kind] of bars()) {
+    for (const n of strumNotes(root, kind)) for (const take of [0, 1]) for (const bright of [0, 1]) jobs.push(() => pluck(rate, n, take, bright));
+    const [, [third], [fifth]] = KINDS[kind][1];
+    for (const [c, d] of [[1, 0], [3, third], [5, fifth], [6, 9], [8, 12]]) {
+      if (line.includes(c) && (s.jam.full || c === 1 || c === 8)) jobs.push(() => pluck(rate, bassRoot(root) + d, 'bass'));
+    }
+    if (keys === 'piano') for (const n of close(root, kind)) jobs.push(() => pianoNote(n));
+  }
+  return jobs;
+}
+// While the band plays, get the new sounds ready a little at a time, then switch,
+// so the beat never stumbles
+let edits = [], making = 0;
+function change(edit) {
+  clearTimeout(making);
+  edits.push(edit);
+  const apply = () => { for (const e of edits) e(); edits = []; jamChanged() };
+  if (!ctx) return apply();
+  const mine = ctx, before = { ...s.jam };
+  for (const e of edits) e();
+  fixProg();
+  const jobs = sounds();
+  Object.assign(s.jam, before);
+  const work = () => {
+    if (ctx !== mine) return apply();
+    const until = performance.now() + 8;
+    while (jobs.length && performance.now() < until) jobs.shift()();
+    if (jobs.length) making = setTimeout(work, 4); else apply();
+  };
+  work();
 }
 const jam = {
   button: 'jamgo',
   reset() {
-    out = mixer(ctx);
-    jamBar = -1; jamStep = 0; strummed = null;
-    warmUp();
+    desk = mixer(ctx);
+    out = desk.glue;
+    jamBar = -1; jamStep = 0; jamCount = 0; strummed = []; held = slapped = null;
+    for (const job of sounds()) job();
   },
   schedule() {
     if (ctx.state !== 'running') return;
     while (nextTime < ctx.currentTime + AHEAD) {
       const n = steps(), beatLength = n / beats(), stepTime = 60 / s.jam.bpm / beatLength;
       if (nextTime >= ctx.currentTime) {
-        if (jamBar >= 0) band(nextTime, jamStep, jamBar, stepTime);
-        else if (jamStep % beatLength === 0) tone(nextTime, 'triangle', jamStep ? 1175 : 1760, 0.7, 0.05); // count in
+        if (jamBar >= 0) band(nextTime, jamStep, jamBar, stepTime, jamCount);
+        else if (jamStep % beatLength === 0) hit('rim', nextTime, jamStep ? 0.8 : 1.1, desk.snare, 0.35); // count in
         if (jamStep % beatLength === 0) shown.push({ time: nextTime, bar: jamBar, beat: jamStep / beatLength });
       }
       nextTime += stepTime;
-      if (++jamStep >= n) { jamStep = 0; jamBar = (jamBar + 1) % bars().length }
+      if (++jamStep >= n) { jamStep = 0; if (jamBar >= 0) jamCount++; jamBar = (jamBar + 1) % bars().length }
     }
   },
   show(hit) {
+    seen = hit.bar;
     if (hit.beat === 0) drawJam(Math.max(0, hit.bar), hit.bar < 0);
     [...$('pulse').children].forEach((d, i) => d.classList.toggle('on', i === hit.beat));
   },
-  clear() { drawJam(0, true); [...$('pulse').children].forEach(d => d.classList.remove('on')) },
+  clear() { seen = -1; drawJam(0, true); [...$('pulse').children].forEach(d => d.classList.remove('on')) },
 };
 
 function drawJam(bar, waiting) {
@@ -1207,41 +1492,64 @@ function drawJam(bar, waiting) {
     $('jamneck').innerHTML = all.slice(from, from + 4).map(c => `<div class="bar"><b${chordName(c).length > 5 ? ' class="long"' : ''}>${chordName(c)}</b></div>`).join('');
   }
   [...$('jamneck').children].forEach((c, i) => c.classList.toggle('now', !waiting && i === bar % 4));
-  if ($('jchord').textContent !== chordName(all[bar]) || !$('jdiagram').firstChild) {
+  const picture = [root, kind, s.jam.scale, s.jam.key, s.jam.prog, s.jam.minor].join();
+  if (board !== picture) {
+    board = picture;
     const shape = shapesFor(root, kind)[0];
-    $('jdiagram').innerHTML = chordSvg(root, kind, shape, 'wire2');
-    $('jdiagram').setAttribute('aria-label', describe(shape.frets));
+    $('jdiagram').innerHTML = s.jam.scale ? scaleSvg('wire2') : chordSvg(root, kind, shape, 'wire2');
+    $('jdiagram').setAttribute('aria-label', s.jam.scale ? 'Notes to solo with: ' + soloNotes().map(n => soloName(n)).join(' ') : describe(shape.frets));
     $('jchord').textContent = chordName(all[bar]);
   }
   $('pulse').lastChild.hidden = beats() < 4;
-  $('jnext').textContent = `Next: ${chordName(all[(bar + 1) % all.length])}` + (all.length > 4 ? `  ·  bar ${bar + 1} of ${all.length}` : '');
+  $('jnext').textContent = all.length === 1 ? 'Stays on this chord' : `Next: ${chordName(all[(bar + 1) % all.length])}` + (all.length > 4 ? `  ·  bar ${bar + 1} of ${all.length}` : '');
+}
+// Five safe notes for a solo. Blues, riff rock and 7th grooves use the minor set even over major chords.
+const minorSet = () => s.jam.minor || /^blues|^stomp|^one7/.test(s.jam.prog);
+const soloNotes = () => (minorSet() ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(d => (s.jam.key + d) % 12);
+const soloName = n => keyNote(n, s.jam.key, minorSet() ? 'minor' : 'major');
+// The first shape guitarists learn: two notes on every string, starting on the thickest
+function scaleSvg(id) {
+  const first = (s.jam.key + (minorSet() ? 0 : 9) - 4 + 12) % 12 || 12, x = i => 42 + i * 34, y = f => 32 + (f - first + 1) * 47.5 - 24;
+  let g = boardSvg(first, id, x, y);
+  [3, 2, 2, 2, 3, 3].forEach((far, i) => [0, far].forEach(d => {
+    const n = (STANDARD[i] + first + d) % 12, isRoot = n === s.jam.key;
+    g += `<g class="dot${isRoot ? ' root' : ''}"><circle cx="${x(i)}" cy="${y(first + d)}" r="14.5" fill="${isRoot ? '#d23a28' : '#f6f2e8'}" stroke="#1c0c08"/><text x="${x(i)}" y="${y(first + d) + 5}">${soloName(n)}</text></g>`;
+  }));
+  return `<svg viewBox="0 0 240 250" aria-hidden="true">${g}</svg>`;
 }
 function setJamBpm(v) {
   s.jam.bpm = Math.min(200, Math.max(40, Math.round(v)));
   $('jbpm').textContent = s.jam.bpm;
   save();
 }
+function fixProg() {
+  if (!Object.hasOwn(PROGS[mode()], s.jam.prog)) s.jam.prog = s.jam.minor ? 'down' : 'pop';
+}
 function jamMenus() {
+  fixProg();
   const list = PROGS[mode()];
-  if (!Object.hasOwn(list, s.jam.prog)) s.jam.prog = Object.keys(list)[0];
   const groups = {};
   for (const [id, [group, name, chords]] of Object.entries(list)) {
     const names = chords.map(([d, kind]) => chordName([(s.jam.key + d) % 12, kind]));
-    (groups[group] ||= []).push(`<option value="${id}">${name ? `${name}: ${[...new Set(names)].join(' ')}` : names.join(' – ')}</option>`);
+    (groups[group] ||= []).push(`<option value="${id}">${name === 'Just' ? `Just ${names[0]}` : name ? `${name}: ${[...new Set(names)].join(' ')}` : names.join(' – ')}</option>`);
   }
   $('jprog').innerHTML = Object.entries(groups).map(([g, options]) => `<optgroup label="${g}">${options.join('')}</optgroup>`).join('');
   $('jprog').value = s.jam.prog;
-  // five safe notes for a solo; blues and riff rock use the minor set even over major chords
-  const minorSet = s.jam.minor || /^blues|^stomp/.test(s.jam.prog);
-  $('jsolo').textContent = 'Solo with ' + (minorSet ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(d => keyNote(s.jam.key + d, s.jam.key, minorSet ? 'minor' : 'major')).join(' ');
+  drawView();
 }
+let arranged = s.jam.prog + s.jam.minor + s.jam.style;
 function jamChanged() {
   jamMenus();
-  save();
+  setJamBpm(s.jam.bpm);
+  const tune = s.jam.prog + s.jam.minor, style = s.jam.style;
+  if (tune + style !== arranged) { // a new pattern starts at the top of a bar, a new sequence at its first chord
+    if (!arranged.startsWith(tune)) jamBar = Math.min(jamBar, 0);
+    jamStep = 0;
+    arranged = tune + style;
+  }
   shown = [];
   jamBar = jamBar < 0 ? -1 : jamBar % bars().length;
-  warmUp();
-  drawJam(Math.max(0, jamBar), !ctx || jamBar < 0);
+  drawJam(Math.max(0, seen < 0 ? 0 : jamBar), !ctx || jamBar < 0);
 }
 
 if (!(Number.isInteger(s.jam.key) && s.jam.key >= 0 && s.jam.key < 12)) s.jam.key = 7;
@@ -1250,27 +1558,36 @@ $('jkey').innerHTML = ['major', 'minor'].map(mo => `<optgroup label="${mo === 'm
 $('jkey').value = `${s.jam.key} ${mode()}`;
 $('jkey').onchange = e => {
   const [key, mo] = e.target.value.split(' ');
-  s.jam.key = +key; s.jam.minor = mo === 'minor';
-  jamChanged();
+  change(() => { s.jam.key = +key; s.jam.minor = mo === 'minor' });
 };
 $('jstyle').innerHTML = STYLE_GROUPS.map(([g, ids]) => `<optgroup label="${g}">${ids.map(id => `<option value="${id}">${STYLES[id][0]}</option>`).join('')}</optgroup>`).join('');
 $('jstyle').value = s.jam.style;
 $('jstyle').onchange = e => {
-  s.jam.style = e.target.value;
-  jamStep = 0;
-  setJamBpm(STYLES[s.jam.style][1]);
-  jamChanged();
+  const id = e.target.value;
+  change(() => { s.jam.style = id; s.jam.bpm = STYLES[id][1] });
 };
-$('jprog').onchange = e => { s.jam.prog = e.target.value; if (jamBar > 0) { jamBar = 0; jamStep = 0 } jamChanged() };
+$('jprog').onchange = e => { const id = e.target.value; change(() => { s.jam.prog = id }) };
+function drawView() {
+  $('jview').textContent = s.jam.scale ? 'Show the chord' : 'Solo: ' + soloNotes().map(soloName).join(' ');
+}
+$('jview').onclick = $('jdiagram').onclick = () => {
+  s.jam.scale = !s.jam.scale;
+  drawView(); save();
+  drawJam(Math.max(0, seen), !ctx || seen < 0);
+};
 const drawParts = () => { for (const b of $('parts').children) b.setAttribute('aria-pressed', s.jam[b.dataset.p]) };
 $('parts').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   s.jam[b.dataset.p] = !s.jam[b.dataset.p];
-  if (!s.jam.guitar && strummed && ctx) strummed.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  if (ctx) {
+    if (!s.jam.guitar) damp(ctx.currentTime, 0.02);
+    for (const [part, g] of [['keys', held], ['bass', slapped]]) if (!s.jam[part] && g) { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.03) }
+  }
   drawParts(); save();
 };
 $('jamgo').onclick = () => ctx ? stop() : start(jam);
+choices('jfeel', [[0, 'Simple'], [1, 'Full']], +s.jam.full, v => change(() => { s.jam.full = v === 1 }));
 setJamBpm(s.jam.bpm);
 drawParts();
 jamMenus();
@@ -1281,12 +1598,14 @@ drawJam(0, true);
 const TOOLS = [['metro', 'Metronome', 'M7 3h6l4 14H3zM10 13l5-9'], ['tuner', 'Tuner', 'M6 2v6a4 4 0 0 0 8 0V2M10 12v6'],
   ['chords', 'Chords', 'M4 3h12v14H4zM8 3v14M12 3v14M4 8h12M4 12.5h12'],
   ['jam', 'Jam', 'M7 15V4l9-2v11M7 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM16 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z']];
-choices('tabs', TOOLS.map(([, name, d], i) => [i, `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span>`]), 0, n => {
+choices('tabs', TOOLS.map(([, name, d], i) => [i, `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span>`]), s.tool, n => {
+  s.tool = n;
   TOOLS.forEach(([id], i) => { $(id).hidden = i !== n });
   scrollTo(0, 0);
   stop(); mute(); hush();
   if (n === 1) listen();
 });
+TOOLS.forEach(([id], i) => { $(id).hidden = i !== s.tool }); // reopen where you left off
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
