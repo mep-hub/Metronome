@@ -196,7 +196,8 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 /* Jam: each fret space on the neck is one bar */
 #jamneck .bar { flex: 1; display: grid; place-items: center; position: relative }
 #jamneck .bar::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 5px; background: linear-gradient(90deg, #77705f, #fffef6 38%, #b5ae9e 62%, #5e574a); box-shadow: 3px 0 5px #0000006b }
-#jamneck b { position: relative; z-index: 3; min-width: 46px; padding: 5px 10px; border-radius: 99px; text-align: center; font-size: 18px; color: #1d1310; background: linear-gradient(#fffdf6, #dcd6c6); box-shadow: 0 0 0 1px #1c0c08, 0 3px 6px #00000080 }
+#jamneck b { white-space: nowrap; position: relative; z-index: 3; min-width: 46px; padding: 5px 10px; border-radius: 99px; text-align: center; font-size: 18px; color: #1d1310; background: linear-gradient(#fffdf6, #dcd6c6); box-shadow: 0 0 0 1px #1c0c08, 0 3px 6px #00000080 }
+#jamneck .long { font-size: 15px; padding-inline: 6px }
 #jamneck .now b { color: #fff; background: linear-gradient(#f0604c, #c42e1d); box-shadow: 0 0 0 1px #1c0c08, 0 0 22px 6px #e5402d8c }
 #now { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center }
 #jdiagram { height: clamp(124px, 23vh, 230px) }
@@ -1043,6 +1044,7 @@ drawChord();
 // One bar per line, one character per step: 16 steps, or 12 for triplet feels.
 // Drums: x hit, o soft. Bass: 1 3 5 6 8 = that note of the chord.
 // Guitar: D down, U up, s short chop, p next picked string.
+// A number after the pattern is beats in a bar, when it isn't 4.
 const STYLES = {
   folk: ['Folk strum', 96, { kick: 'x.......x.......', snare: '....o.......o...', hat: 'o.o.o.o.o.o.o.o.', bass: '1.......5.......', guitar: 'D...D.U...U.D.U.' }],
   rock: ['Rock', 116, { kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.o.x.o.x.o.x.o.', bass: '1.1.1.1.1.1.1.1.', guitar: 'D...D.D...D.D.U.' }],
@@ -1051,32 +1053,63 @@ const STYLES = {
   funk: ['Funk', 98, { kick: 'x..x......x..o..', snare: '....x..o.o..x..o', hat: 'xoxoxoxoxoxoxoxo', bass: '1..1....8..5.1..', guitar: 's..s..s.s..s..s.' }],
   reggae: ['Reggae', 76, { kick: '........x.......', snare: '........x.....o.', hat: 'o.x.o.x.o.x.o.x.', bass: '1.....1.3...5...', guitar: '....s.......s...' }],
   ballad: ['Slow ballad', 62, { kick: 'x.....x....o', snare: '...x.....x..', hat: 'xooxooxooxoo', bass: '1.....5.....', guitar: 'pppppppppppp' }],
+  pop: ['Pop', 104, { kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'o.o.o.o.o.o.o.o.', bass: '1.....1.1.....5.', guitar: 'D...D...D..UD.U.' }],
+  punk: ['Punk', 168, { kick: 'x.....x.x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: '1.1.1.1.1.1.1.1.', guitar: 'D.D.D.D.D.D.D.D.' }],
+  heavy: ['Heavy half-time', 140, { kick: 'x..x..x...x.x...', snare: '........x.......', hat: 'x...x...x...x...', bass: '1.11..1.1.11..1.', guitar: 's.ss..s.D.......' }],
+  finger: ['Fingerpicking', 84, { kick: 'o.......o.......', snare: '................', hat: '....o.......o...', bass: '1.......5.......', guitar: 'p.p.p.p.p.p.p.p.' }],
+  waltz: ['Waltz', 112, { kick: 'x...........', snare: '....o...o...', hat: '....o...o...', bass: '1...........', guitar: '....D...D.U.' }, 3],
+  soul: ['Soul', 112, { kick: 'x.....x.x.......', snare: 'o...x...o...x...', hat: 'x.o.x.o.x.o.x.o.', bass: '1..1..3.5..5..6.', guitar: '....s.......s...' }],
+  disco: ['Disco', 116, { kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'o.x.o.x.o.x.o.x.', bass: '1.8.1.8.1.8.1.8.', guitar: '..s...ss..s...ss' }],
+  jazz: ['Jazz swing', 126, { kick: 'o..o..o..o..', snare: '...o.....o..', hat: 'x..x.xx..x.x', bass: '1..3..5..6..', guitar: 's..s..s..s..' }],
+  bossa: ['Bossa nova', 120, { kick: 'o.....o.o.....o.', snare: 'o..o..o...o..o..', hat: 'o.o.o.o.o.o.o.o.', bass: '1.....5.5.....1.', guitar: 'D..s..s...D..s..' }],
+  ska: ['Ska', 138, { kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', bass: '1...3...5...6...', guitar: '..s...s...s...s.' }],
 };
+const STYLE_GROUPS = [['Rock and pop', ['pop', 'rock', 'punk', 'heavy', 'ballad']], ['Folk and country', ['folk', 'finger', 'country', 'waltz']],
+  ['Blues, soul and jazz', ['blues', 'soul', 'funk', 'disco', 'jazz']], ['Latin and Caribbean', ['bossa', 'reggae', 'ska']]];
 const M = 'major', m = 'minor';
-const PROGS = { // half steps above the key, chord type; one bar each
+const PROGS = { // group, name, then half steps above the key and chord type, one bar each
   major: {
-    pop: ['', [[0, M], [7, M], [9, m], [5, M]]],
-    doo: ['', [[0, M], [9, m], [5, M], [7, M]]],
-    three: ['', [[0, M], [5, M], [7, M], [5, M]]],
-    rock: ['', [[0, M], [10, M], [5, M], [0, M]]],
-    long: ['', [[0, M], [7, M], [9, m], [4, m], [5, M], [0, M], [5, M], [7, M]]],
-    jazz: ['', [[2, 'm7'], [7, '7'], [0, 'maj7'], [0, 'maj7']]],
-    blues: ['12-bar blues', [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map(d => [d, '7'])],
+    pop: ['Pop and folk', '', [[0, M], [7, M], [9, m], [5, M]]],
+    doo: ['Pop and folk', '', [[0, M], [9, m], [5, M], [7, M]]],
+    six: ['Pop and folk', '', [[9, m], [5, M], [0, M], [7, M]]],
+    climb: ['Pop and folk', '', [[0, M], [4, m], [5, M], [7, M]]],
+    wistful: ['Pop and folk', '', [[0, M], [5, M], [5, m], [0, M]]],
+    long: ['Pop and folk', '', [[0, M], [7, M], [9, m], [4, m], [5, M], [0, M], [5, M], [7, M]]],
+    three: ['Rock and country', '', [[0, M], [5, M], [7, M], [5, M]]],
+    rock: ['Rock and country', '', [[0, M], [10, M], [5, M], [0, M]]],
+    stomp: ['Rock and country', '', [[0, M], [3, M], [5, M], [0, M]]],
+    two: ['Rock and country', '', [[0, M], [0, M], [5, M], [5, M]]],
+    verse: ['Rock and country', '', [[0, M], [0, M], [5, M], [5, M], [0, M], [0, M], [7, M], [7, M]]],
+    blues: ['Blues', '12-bar', [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map(d => [d, '7'])],
+    bluesquick: ['Blues', '12-bar, quick change', [0, 5, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map(d => [d, '7'])],
+    blues8: ['Blues', '8-bar', [0, 7, 5, 5, 0, 7, 0, 7].map(d => [d, '7'])],
+    jazz: ['Jazz', '', [[2, 'm7'], [7, '7'], [0, 'maj7'], [0, 'maj7']]],
+    turn: ['Jazz', '', [[0, 'maj7'], [9, 'm7'], [2, 'm7'], [7, '7']]],
+    rag: ['Jazz', '', [[0, M], [9, '7'], [2, '7'], [7, '7']]],
   },
   minor: {
-    down: ['', [[0, m], [10, M], [8, M], [10, M]]],
-    epic: ['', [[0, m], [8, M], [3, M], [10, M]]],
-    spanish: ['', [[0, m], [10, M], [8, M], [7, '7']]],
-    four: ['', [[0, m], [5, m], [0, m], [7, '7']]],
-    dorian: ['', [[0, 'm7'], [5, '7'], [0, 'm7'], [5, '7']]],
-    blues: ['12-bar minor blues', [[0, 'm7'], [0, 'm7'], [0, 'm7'], [0, 'm7'], [5, 'm7'], [5, 'm7'], [0, 'm7'], [0, 'm7'], [8, '7'], [7, '7'], [0, 'm7'], [7, '7']]],
+    down: ['Pop and rock', '', [[0, m], [10, M], [8, M], [10, M]]],
+    epic: ['Pop and rock', '', [[0, m], [8, M], [3, M], [10, M]]],
+    bright: ['Pop and rock', '', [[0, m], [3, M], [10, M], [5, M]]],
+    rise: ['Pop and rock', '', [[0, m], [3, M], [5, M], [8, M]]],
+    two: ['Pop and rock', '', [[0, m], [0, m], [10, M], [10, M]]],
+    story: ['Pop and rock', '', [[0, m], [7, '7'], [10, M], [5, M], [8, M], [3, M], [5, m], [7, '7']]],
+    spanish: ['Dramatic', '', [[0, m], [10, M], [8, M], [7, '7']]],
+    four: ['Dramatic', '', [[0, m], [5, m], [0, m], [7, '7']]],
+    tango: ['Dramatic', '', [[0, m], [8, M], [5, m], [7, '7']]],
+    blues: ['Blues and funk', '12-bar', [[0, 'm7'], [0, 'm7'], [0, 'm7'], [0, 'm7'], [5, 'm7'], [5, 'm7'], [0, 'm7'], [0, 'm7'], [8, '7'], [7, '7'], [0, 'm7'], [7, '7']]],
+    dorian: ['Blues and funk', '', [[0, 'm7'], [5, '7'], [0, 'm7'], [5, '7']]],
+    jazz: ['Jazz', '', [[2, 'm7b5'], [7, '7'], [0, 'm7'], [0, 'm7']]],
+    circle: ['Jazz', '', [[5, 'm7'], [10, '7'], [3, 'maj7'], [8, 'maj7'], [2, 'm7b5'], [7, '7'], [0, 'm7'], [0, 'm7']]],
   },
 };
 const mode = () => s.jam.minor ? 'minor' : 'major';
-const bars = () => PROGS[mode()][s.jam.prog][1].map(([d, kind]) => [(s.jam.key + d) % 12, kind]);
+const bars = () => PROGS[mode()][s.jam.prog][2].map(([d, kind]) => [(s.jam.key + d) % 12, kind]);
 const WITH_SHARPS = { major: [1, 2, 4, 6, 7, 9, 11], minor: [1, 4, 6, 8, 9, 11] };
-const keyNote = (n, key = s.jam.key, mo = mode()) => (WITH_SHARPS[mo].includes(key) ? SHARPS : FLATS)[n % 12];
-const chordName = ([root, kind]) => keyNote(root) + { major: '', minor: 'm', '7': '7', maj7: 'maj7', m7: 'm7' }[kind];
+// In a major key, borrowed notes (flat 3rd, 6th, 7th) are always spelled flat: B♭ in G, not A♯
+const keyNote = (n, key = s.jam.key, mo = mode()) =>
+  (WITH_SHARPS[mo].includes(key) && !(mo === 'major' && [3, 8, 10].includes((n - key + 12) % 12)) ? SHARPS : FLATS)[n % 12];
+const chordName = ([root, kind]) => keyNote(root) + { major: '', minor: 'm', '7': '7', maj7: 'maj7', m7: 'm7', m7b5: 'm7♭5' }[kind];
 
 // The band
 const kick = (t, g) => tone(t, 'triangle', 420, 0.75 * g, 0.18, 55);
@@ -1112,10 +1145,10 @@ function band(t, step, bar, stepTime) {
   }
   const b = p.bass[step];
   if (s.jam.bass && b !== '.') {
-    const third = KINDS[kind][1][1][0], low = 40 + (root + 8) % 12; // lowest E and up
+    const [, [third], [fifth]] = KINDS[kind][1], low = 40 + (root + 8) % 12; // lowest E and up
     let hold = 1;
     while (step + hold < p.bass.length && p.bass[step + hold] === '.') hold++;
-    bassNote(t, low + { 1: 0, 3: third, 5: 7, 6: 9, 8: 12 }[b], Math.min(hold * stepTime * 0.95, 1.2));
+    bassNote(t, low + { 1: 0, 3: third, 5: fifth, 6: 9, 8: 12 }[b], Math.min(hold * stepTime * 0.95, 1.2));
   }
   const g = p.guitar[step];
   if (s.jam.guitar && g !== '.') {
@@ -1123,7 +1156,7 @@ function band(t, step, bar, stepTime) {
     if (g === 'p') { // roll up and back down the chord
       const top = notes.slice(-4), order = [0, 1, 2, 3, 2, 1];
       if (step === 0 && strummed) strummed.gain.setTargetAtTime(0, t, 0.03);
-      const first = step === 0 ? notes[0] : top[order[step % 6]];
+      const first = step === 0 ? notes[0] : top[order[(p.guitar.slice(0, step).split('p').length - 1) % 6]];
       strummed = playNotes(ctx, out, [first], t, 0.32, 0)[0];
       return;
     }
@@ -1136,7 +1169,7 @@ function band(t, step, bar, stepTime) {
 
 // Playing it
 let jamBar = -1, jamStep = 0, page = '';
-const steps = () => STYLES[s.jam.style][2].kick.length;
+const steps = () => STYLES[s.jam.style][2].kick.length, beats = () => STYLES[s.jam.style][3] || 4;
 function warmUp() { // make the guitar notes before they are needed
   if (ctx) for (const [root, kind] of bars()) pitches(shapesFor(root, kind)[0].frets).forEach(n => pluck(ctx.sampleRate, n));
 }
@@ -1150,7 +1183,7 @@ const jam = {
   schedule() {
     if (ctx.state !== 'running') return;
     while (nextTime < ctx.currentTime + AHEAD) {
-      const n = steps(), beatLength = n / 4, stepTime = 60 / s.jam.bpm / beatLength;
+      const n = steps(), beatLength = n / beats(), stepTime = 60 / s.jam.bpm / beatLength;
       if (nextTime >= ctx.currentTime) {
         if (jamBar >= 0) band(nextTime, jamStep, jamBar, stepTime);
         else if (jamStep % beatLength === 0) tone(nextTime, 'triangle', jamStep ? 1175 : 1760, 0.7, 0.05); // count in
@@ -1171,7 +1204,7 @@ function drawJam(bar, waiting) {
   const all = bars(), from = bar - bar % 4, [root, kind] = all[bar], look = from + all.join();
   if (page !== look) {
     page = look;
-    $('jamneck').innerHTML = all.slice(from, from + 4).map(c => `<div class="bar"><b>${chordName(c)}</b></div>`).join('');
+    $('jamneck').innerHTML = all.slice(from, from + 4).map(c => `<div class="bar"><b${chordName(c).length > 5 ? ' class="long"' : ''}>${chordName(c)}</b></div>`).join('');
   }
   [...$('jamneck').children].forEach((c, i) => c.classList.toggle('now', !waiting && i === bar % 4));
   if ($('jchord').textContent !== chordName(all[bar]) || !$('jdiagram').firstChild) {
@@ -1180,6 +1213,7 @@ function drawJam(bar, waiting) {
     $('jdiagram').setAttribute('aria-label', describe(shape.frets));
     $('jchord').textContent = chordName(all[bar]);
   }
+  $('pulse').lastChild.hidden = beats() < 4;
   $('jnext').textContent = `Next: ${chordName(all[(bar + 1) % all.length])}` + (all.length > 4 ? `  ·  bar ${bar + 1} of ${all.length}` : '');
 }
 function setJamBpm(v) {
@@ -1190,13 +1224,15 @@ function setJamBpm(v) {
 function jamMenus() {
   const list = PROGS[mode()];
   if (!Object.hasOwn(list, s.jam.prog)) s.jam.prog = Object.keys(list)[0];
-  $('jprog').innerHTML = Object.entries(list).map(([id, [name, chords]]) => {
+  const groups = {};
+  for (const [id, [group, name, chords]] of Object.entries(list)) {
     const names = chords.map(([d, kind]) => chordName([(s.jam.key + d) % 12, kind]));
-    return `<option value="${id}">${name ? `${name}: ${[...new Set(names)].join(' ')}` : names.join(' – ')}</option>`;
-  }).join('');
+    (groups[group] ||= []).push(`<option value="${id}">${name ? `${name}: ${[...new Set(names)].join(' ')}` : names.join(' – ')}</option>`);
+  }
+  $('jprog').innerHTML = Object.entries(groups).map(([g, options]) => `<optgroup label="${g}">${options.join('')}</optgroup>`).join('');
   $('jprog').value = s.jam.prog;
-  // five safe notes for a solo; blues uses the minor set even over major chords
-  const minorSet = s.jam.minor || s.jam.prog === 'blues';
+  // five safe notes for a solo; blues and riff rock use the minor set even over major chords
+  const minorSet = s.jam.minor || /^blues|^stomp/.test(s.jam.prog);
   $('jsolo').textContent = 'Solo with ' + (minorSet ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(d => keyNote(s.jam.key + d, s.jam.key, minorSet ? 'minor' : 'major')).join(' ');
 }
 function jamChanged() {
@@ -1217,7 +1253,7 @@ $('jkey').onchange = e => {
   s.jam.key = +key; s.jam.minor = mo === 'minor';
   jamChanged();
 };
-$('jstyle').innerHTML = Object.entries(STYLES).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('');
+$('jstyle').innerHTML = STYLE_GROUPS.map(([g, ids]) => `<optgroup label="${g}">${ids.map(id => `<option value="${id}">${STYLES[id][0]}</option>`).join('')}</optgroup>`).join('');
 $('jstyle').value = s.jam.style;
 $('jstyle').onchange = e => {
   s.jam.style = e.target.value;

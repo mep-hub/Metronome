@@ -18,7 +18,7 @@ Listens through the microphone; the sound is analysed on the phone and never lea
 
 ## Jam
 
-Backing tracks of drums, bass and guitar in any major or minor key, in 7 styles, with the current chord's fingering shown. Any instrument can be switched off.
+Backing tracks of drums, bass and guitar in any major or minor key, in 17 styles and 30 chord sequences, with the current chord's fingering shown. Any instrument can be switched off.
 
 ## Run
 
