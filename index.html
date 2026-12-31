@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Guitar metronome</title>
-<meta name="claude:search" content="A metronome for guitar practice, made for a phone. Set the tempo by slider, buttons or tapping, choose beats per bar and subdivisions, pick a sound such as woodblock or drums, and tap a beat to accent or mute it. The beats show as pearl dots on a rosewood guitar neck over surf green. Also called a click track or tempo trainer.">
+<meta name="claude:search" content="A metronome for guitar practice, made for a phone. Set the tempo by slider, buttons or tapping, choose beats per bar and subdivisions, pick a sound such as woodblock or drums, and tap a beat to accent or mute it. The beats show as pearl inlays on a rosewood guitar neck with steel strings, over glossy surf green. Also called a click track or tempo trainer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#9ed3bf" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14352d" media="(prefers-color-scheme: dark)">
@@ -18,12 +18,14 @@
   color-scheme: light dark;
   --bg: light-dark(#9ed3bf, #14352d);
   --ink: light-dark(#1d1310, #eaf4ee);
-  --panel: light-dark(#f4f7f1, #0d241e);
-  --solid: light-dark(#1d1310, #eaf4ee);
+  --panel: light-dark(#f6faf6, #1f473d);
   --on-solid: light-dark(#ffffff, #14352d);
-  --wood: #351d17;
-  --wire: #b9b3a6;
-  --pearl: #f1f0e6;
+  --deep: light-dark(#6fb79f, #081a15);
+  --track: light-dark(#0f3b2e26, #00000057);
+  --rim: light-dark(#ffffffd9, #ffffff24);
+  --shade: light-dark(#0f3b2e59, #00000080);
+  --wood: #43231a;
+  --pearl: #f4f1e6;
   --red: #e5402d;
 }
 :root[data-theme=light] { color-scheme: light }
@@ -32,7 +34,7 @@
 html, body { height: 100% }
 body {
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(130% 60% at 25% 28%, light-dark(#c3e8d9, #1f4d41), transparent 70%), linear-gradient(var(--bg) 25%, var(--deep)) var(--bg);
   color: var(--ink);
   font: 600 16px/1.3 "Avenir Next", Avenir, system-ui, sans-serif;
   -webkit-user-select: none; user-select: none;
@@ -62,49 +64,91 @@ main > * { margin-inline: 20px }
   height: clamp(84px, 14vh, 150px);
   display: flex;
   position: relative;
-  background: var(--wood);
+  z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='170'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .19' numOctaves='4' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .07  0 0 0 0 .02  0 0 0 0 .01  2.6 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='600' height='170' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 600px 100%, linear-gradient(#5b3226, var(--wood) 45%, #2e1610);
   border-left: 10px solid var(--pearl);
+  box-shadow: 0 -2px 0 #efe6cf, 0 2px 0 #efe6cf, 0 14px 26px -6px var(--shade);
 }
-#neck::after { /* strings */
+#neck::before { /* the board's rounded edges catch less light */
   content: "";
-  position: absolute; inset: 9% 0;
+  position: absolute; inset: 0;
   pointer-events: none;
-  opacity: .35;
-  background: repeating-linear-gradient(var(--wire) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / 5));
+  background: linear-gradient(#ffffff1f, transparent 22%, transparent 65%, #00000073);
 }
-#neck button { flex: 1; display: grid; place-items: center; border-right: 3px solid var(--wire); outline-offset: -5px }
-#neck i { width: 24px; aspect-ratio: 1; border-radius: 50%; background: var(--pearl); position: relative; z-index: 1 }
+#neck::after { /* strings, thin to thick */
+  content: "";
+  position: absolute; inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 100' preserveAspectRatio='none'%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%23fffdf5'/%3E%3Cstop offset='.5' stop-color='%23c9c2b2'/%3E%3Cstop offset='1' stop-color='%236d665a'/%3E%3C/linearGradient%3E%3Cpath fill='%23000' opacity='.38' d='M0 10.0h10v1.1H0z'/%3E%3Cpath fill='url(%23s)' d='M0 8.4h10v1.1H0z'/%3E%3Cpath fill='%23000' opacity='.38' d='M0 26.6h10v1.3H0z'/%3E%3Cpath fill='url(%23s)' d='M0 24.8h10v1.3H0z'/%3E%3Cpath fill='%23000' opacity='.38' d='M0 43.2h10v1.6H0z'/%3E%3Cpath fill='url(%23s)' d='M0 41.0h10v1.6H0z'/%3E%3Cpath fill='%23000' opacity='.38' d='M0 60.1h10v2.1H0z'/%3E%3Cpath fill='url(%23s)' d='M0 57.2h10v2.1H0z'/%3E%3Cpath fill='%23000' opacity='.38' d='M0 76.9h10v2.6H0z'/%3E%3Cpath fill='url(%23s)' d='M0 73.3h10v2.6H0z'/%3E%3Cpath fill='%23000' opacity='.38' d='M0 93.8h10v3.1H0z'/%3E%3Cpath fill='url(%23s)' d='M0 89.5h10v3.1H0z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+#neck button { flex: 1; display: grid; place-items: center; position: relative; outline-offset: -5px }
+#neck button::after { /* fret wire */
+  content: "";
+  position: absolute; inset: 0 0 0 auto;
+  width: 5px;
+  background: linear-gradient(90deg, #77705f, #fffef6 38%, #b5ae9e 62%, #5e574a);
+  box-shadow: 3px 0 5px #0000006b;
+}
+#neck i {
+  width: 24px; aspect-ratio: 1; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 32% 26%, #ffffffe6, transparent 46%), conic-gradient(from 40deg, #f6f2e6, #d5e6e1, #f7ead9, #e4dcea, #fbf8ee, #cfe0da, #f6f2e6);
+  box-shadow: 0 0 0 1px #1c0c08, inset 0 -2px 4px #6b5a4a59;
+}
+#neck i::after { /* the light: only opacity and scale move, which phones animate smoothly */
+  content: "";
+  position: absolute; inset: -16px; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff3e6, #ff7a5c 26%, #e5402d 50%, #e5402d66 64%, transparent);
+  opacity: 0; transform: scale(.75);
+  transition: opacity .28s ease-out, transform .28s ease-out;
+}
 #neck [data-level="2"] i { width: min(46px, 78%) }
-#neck [data-level="0"] i { background: var(--wood); box-shadow: inset 0 0 0 2.5px var(--wire) }
-#neck .on i { background: var(--red); box-shadow: 0 0 0 5px #e5402d66 }
+#neck [data-level="0"] i { background: #1c0c08a6; box-shadow: inset 0 2px 4px #000000b3, 0 1px 0 #ffffff2e }
+#neck .on i::after { opacity: 1; transform: none; transition-duration: .03s }
 
 #tempo { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; text-align: center }
 #tempo output { display: block; font-size: min(21vh, 30vw, 160px); line-height: .9; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; font-family: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif }
-.step { height: 64px; border-radius: 50%; background: var(--panel); display: grid; place-items: center }
-svg { display: block; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.step { height: 64px; border-radius: 50%; display: grid; place-items: center }
+.step, #tap, #voice { background: linear-gradient(var(--panel), light-dark(#dcebe3, #143a30)); box-shadow: inset 0 1px 0 var(--rim), 0 1px 2px var(--shade), 0 8px 16px -8px var(--shade) }
+.step, #go button { transition: transform .12s ease-out }
+.step:active, #go button:active { transform: scale(.95) }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
 
 #bpm { -webkit-appearance: none; appearance: none; display: block; width: calc(100% - 40px); height: 44px; background: none; touch-action: none }
-#bpm::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--solid) }
-#bpm::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; margin-top: -14px; border-radius: 50%; background: var(--panel); border: 4px solid var(--solid) }
+#bpm::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--fill, 50%), transparent 0) var(--track); box-shadow: inset 0 1px 2px var(--shade) }
+#bpm::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -15px; border: 0; border-radius: 50%; background: radial-gradient(circle, #fdfdfb 0 34%, transparent 36%), conic-gradient(from 20deg, #fff, #9aa19f, #f3f5f4, #858c8a, #fff, #a5acaa, #f3f5f4, #8b9290, #fff); box-shadow: 0 0 0 1px #0000002e, 0 5px 10px var(--shade) }
 
 fieldset { border: 0; padding: 0; margin-block: 0 }
 legend { padding: 0; margin-bottom: 6px; font-size: 15px }
-.seg { display: flex; background: var(--panel); border-radius: 12px; padding: 3px }
-.seg label { flex: 1; position: relative; display: grid; place-items: center; height: 44px; border-radius: 9px; font-size: 15px; cursor: pointer }
+.seg { display: flex; position: relative; background: var(--track); border-radius: 99px; padding: 3px; box-shadow: inset 0 1px 3px var(--shade), 0 1px 0 light-dark(#ffffff66, #ffffff14) }
+.seg::before { /* slides to the chosen option */
+  content: "";
+  position: absolute; inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 99px;
+  background: linear-gradient(light-dark(#3b2a25, #ffffff), light-dark(#1d1310, #cfe3d9));
+  box-shadow: inset 0 1px 0 #ffffff40, 0 3px 7px var(--shade);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform .26s cubic-bezier(.3, 1.25, .5, 1);
+}
+.seg label { flex: 1; position: relative; display: grid; place-items: center; height: 44px; border-radius: 99px; font-size: 15px; cursor: pointer; transition: color .2s }
 .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
-.seg label:has(:checked) { background: var(--solid); color: var(--on-solid) }
+.seg label:has(:checked) { color: var(--on-solid) }
 .seg label:has(:focus-visible) { outline: 3px solid var(--red) }
 
 #sound { display: flex; align-items: center; gap: 14px; position: relative; font-size: 15px }
-#voice { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; margin: 0; padding: 0 40px 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px }
-#sound svg { position: absolute; right: 14px; pointer-events: none }
+#voice { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; margin: 0; padding: 0 40px 0 18px; border: 0; border-radius: 99px; color: var(--ink); font: inherit; font-size: 16px }
+#sound svg { position: absolute; right: 18px; pointer-events: none }
 
 #go { display: grid; grid-template-columns: 1fr 2fr; gap: 12px }
-#go button { height: clamp(60px, 9vh, 84px); border-radius: 20px; font-size: 22px; font-weight: 700 }
-#tap { background: var(--panel) }
-#tap:active, .step:active { background: var(--solid); color: var(--on-solid) }
-#play { background: var(--solid); color: var(--on-solid) }
-#play.playing { background: #c42e1d; color: #fff }
+#go button { height: clamp(60px, 9vh, 84px); border-radius: 99px; font-size: 22px; font-weight: 700 }
+#play { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--on-solid); background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1) 70%); box-shadow: inset 0 1px 0 #ffffff59, 0 2px 3px var(--shade), 0 14px 24px -10px var(--shade) }
+#play.playing { color: #fff; background: linear-gradient(#e2513e, #b32414 75%) }
+#play svg { fill: currentColor; stroke-width: 2 }
+#play .halt, #play.playing .run { display: none }
+#play.playing .halt { display: block }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important } }
 
 @media (orientation: portrait) and (max-height: 780px) {
   main { gap: 6px; padding-top: env(safe-area-inset-top, 0px); padding-bottom: 10px }
@@ -171,7 +215,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
 
   <div id="go">
     <button id="tap">Tap</button>
-    <button id="play">Start</button>
+    <button id="play"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="run" d="M5 3l12 7-12 7z"/><path class="halt" d="M4 4h12v12H4z"/></svg><span>Start</span></button>
   </div>
 </main>
 
@@ -333,7 +377,7 @@ function stop() {
   playing(false);
 }
 function playing(on) {
-  $('play').textContent = on ? 'Stop' : 'Start';
+  $('play').lastChild.textContent = on ? 'Stop' : 'Start';
   $('play').classList.toggle('playing', on);
 }
 
@@ -345,6 +389,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stop(
 function setBpm(v) {
   s.bpm = clamp(v);
   $('num').textContent = $('bpm').value = s.bpm;
+  $('bpm').style.setProperty('--fill', (s.bpm - MIN) / (MAX - MIN) * 100 + '%');
   save();
 }
 $('bpm').oninput = e => setBpm(+e.target.value);
@@ -394,7 +439,10 @@ function choices(id, list, value, pick) {
   const box = $(id).querySelector('.seg');
   box.innerHTML = list.map(([v, name]) =>
     `<label><input type="radio" id="${id}-${v}" name="${id}" value="${v}"${v === value ? ' checked' : ''}>${name}</label>`).join('');
-  box.onchange = e => { pick(+e.target.value); save() };
+  const slide = v => box.style.setProperty('--i', list.findIndex(x => x[0] === v));
+  box.style.setProperty('--n', list.length);
+  slide(value);
+  box.onchange = e => { slide(+e.target.value); pick(+e.target.value); save() };
 }
 choices('beats', [1, 2, 3, 4, 5, 6, 7].map(n => [n, n]), s.levels.length, n => {
   s.levels = freshLevels(n);
