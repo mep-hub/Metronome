@@ -1,5 +1,16 @@
-acoustic.mp3, electric.mp3 and bass.mp3 are made from tonejs-instruments
-(https://github.com/Makefully-Studios/tonejs-instruments), whose samples are
-licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
-Changes: a selection of notes, trimmed, tuned, evened out in level and joined
-into one file per instrument, 3.2 seconds per note.
+acoustic.mp3, electric.mp3, bass.mp3
+  From tonejs-instruments (https://github.com/Makefully-Studios/tonejs-instruments).
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+
+piano.mp3
+  From Salamander Grand Piano V3 by Alexander Holm
+  (https://archive.org/details/SalamanderGrandPianoV3).
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+
+drums.mp3
+  From GeneralUser GS 1.471 by S. Christian Collins (http://www.schristiancollins.com),
+  whose licence allows use in software and changes.
+
+Changes to all: a selection of notes, trimmed, evened out in level and joined
+into one file per instrument. Guitar and bass were also tuned, and the kick
+drums given some overdrive.
