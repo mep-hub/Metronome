@@ -1,0 +1,5 @@
+acoustic.mp3, electric.mp3 and bass.mp3 are made from tonejs-instruments
+(https://github.com/Makefully-Studios/tonejs-instruments), whose samples are
+licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Changes: a selection of notes, trimmed, tuned, evened out in level and joined
+into one file per instrument, 3.2 seconds per note.

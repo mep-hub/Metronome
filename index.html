@@ -419,7 +419,7 @@ const AHEAD = 0.12, TICK = 25;
 let ctx = null, out = null, timer = 0, frame = 0;
 let beat = 0, sub = 0, nextTime = 0, shown = [];
 
-// Every sound is made here from these two parts, so there are no files to load.
+// Metronome sounds are made from these two parts, so there are no files to load.
 function fade(node, time, gain, decay) {
   const amp = ctx.createGain();
   amp.gain.setValueAtTime(0, time);
@@ -989,63 +989,59 @@ function drawChord() {
   return frets;
 }
 
-// A plucked string: a burst of noise going round a loop, softened each time.
-// take: 0 or 1 for two slightly different guitars, or 'bass'. bright: a firm pick.
-const plucks = new Map();
-function pluck(rate, midi, take = 0, bright = 1) {
-  const id = [rate, midi, take, bright].join();
-  if (plucks.has(id)) return plucks.get(id);
-  if (plucks.size >= 160) plucks.delete(plucks.keys().next().value); // drop the oldest: each is half a megabyte
-  const bass = take === 'bass', hz = 440 * 2 ** ((midi - 69) / 12);
-  const buffer = new AudioBuffer({ length: Math.round(rate * (bass ? 1.8 : 2.4)), sampleRate: rate }), y = buffer.getChannelData(0);
-  const period = rate / hz - 0.5, n = Math.floor(period), part = period - n;
-  const noise = new Float32Array(n + 1), softness = bass ? 0.16 : bright ? 0.6 : 0.35;
-  let soft = 0, mean = 0;
-  for (let i = 0; i <= n; i++) noise[i] = soft += (Math.random() * 2 - 1 - soft) * softness;
-  // picked near one end, which hollows the tone the way a real string does
-  const from = Math.max(1, Math.round(n * (bass ? 0.22 : 0.16))), burst = noise.map((v, i) => v - noise[(i + n + 1 - from) % (n + 1)]);
-  for (const v of burst) mean += v / (n + 1);
-  const keep = 0.5 * 0.001 ** (1 / (hz * (bass ? 3.2 : Math.max(1.6, 5 - midi / 20)))); // how long it rings
-  let power = 0;
-  for (let i = 0; i < y.length; i++) {
-    if (i <= n) y[i] = burst[i] - mean; // no standing offset, which would thump
-    else { // part-sample delay keeps high notes in tune
-      const a = y[i - n], b = y[i - n - 1], c = i > n + 1 ? y[i - n - 2] : 0;
-      y[i] = keep * ((1 - part) * (a + b) + part * (b + c));
-    }
-    if (i < rate * 0.25) power += y[i] * y[i] / (rate * 0.25);
-  }
-  const tail = rate * 0.3, k = (bass ? 0.24 : 0.13) / Math.sqrt(power);
-  for (let i = 0; i < y.length; i++) y[i] = Math.max(-1, Math.min(1, y[i] * k)) * Math.min(1, (y.length - i) / tail, (i + 1) / 30);
-  plucks.set(id, buffer);
-  return buffer;
+// Recorded strings: real guitars and bass (see sounds/CREDITS.txt). Each file
+// holds these MIDI notes one after another, SLOT seconds apart.
+const SLOT = 3.2, RECORDED = {
+  acoustic: [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 71, 74],
+  electric: [40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75],
+  bass: [31, 34, 37, 40, 43, 46, 49, 52, 55],
+};
+const tapes = {};
+let loading = null, loaded = false;
+function loadStrings() { // loaded turns true when finished, even if a file couldn't be had
+  return loading ||= Promise.all(Object.keys(RECORDED).filter(id => !tapes[id]).map(async id => {
+    const res = await fetch(`sounds/${id}.mp3`);
+    if (!res.ok) throw new Error(id);
+    const data = await res.arrayBuffer(), reader = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+    const audio = await new Promise((ok, no) => { const p = reader.decodeAudioData(data, ok, no); if (p) p.catch(no) });
+    // find where each note begins, as phones differ in how they trim an mp3
+    const y = audio.getChannelData(0), rate = audio.sampleRate, starts = RECORDED[id].map((_, i) => {
+      const from = Math.round((i * SLOT + 0.04) * rate), to = Math.min(y.length, from + Math.round(0.16 * rate));
+      for (let k = from; k < to; k++) if (Math.abs(y[k]) > 0.02) return k / rate - 0.003;
+      return i * SLOT + 0.1;
+    });
+    tapes[id] = { audio, starts };
+  })).catch(() => { loading = null }).then(() => { loaded = true });
+}
+// other: use a neighbouring recording, so two guitars never play the very same one
+function stringNote(c, id, midi, other = false) {
+  const tape = tapes[id], n = c.createBufferSource();
+  if (!tape) return null;
+  const near = RECORDED[id].map((m, i) => [Math.abs(m - midi), i]).sort((a, b) => a[0] - b[0]);
+  const i = near[other ? 1 : 0][1], speed = 2 ** ((midi - RECORDED[id][i]) / 12);
+  n.buffer = tape.audio;
+  n.playbackRate.value = speed;
+  return { n, start: t => n.start(t, tape.starts[i], SLOT - 0.15) };
 }
 const pitches = frets => frets.map((v, i) => v === X ? X : STANDARD[i] + v).filter(m => m !== X);
-// Plays notes one after another into one gain, which it returns so they can be cut short
-function playNotes(c, to, midis, time, gain, gap) {
-  const g = c.createGain();
-  g.gain.setValueAtTime(gain, time);
-  g.connect(to);
-  let last;
-  midis.forEach((m, k) => {
-    last = c.createBufferSource();
-    last.buffer = pluck(c.sampleRate, m);
-    last.connect(g);
-    last.start(time + k * gap);
-  });
-  return [g, last];
-}
-
 let ringing = null;
 function hush() { if (ringing) ringing.close().catch(() => {}); ringing = null }
 function strum() {
   stop(); hush();
   try { navigator.audioSession.type = 'playback' } catch {}
   const c = ringing = new (window.AudioContext || window.webkitAudioContext)(), notes = pitches(drawChord());
-  c.resume().then(() => {
+  Promise.all([c.resume(), loadStrings()]).then(() => {
     if (ringing !== c) return;
-    const [, last] = playNotes(c, c.destination, notes, c.currentTime + 0.03, 0.5, 0.035);
-    last.onended = () => { if (ringing === c) hush() };
+    if (!tapes.acoustic) { hush(); return }
+    const g = c.createGain(), from = c.currentTime + 0.03;
+    g.gain.value = 0.8;
+    g.connect(c.destination);
+    notes.forEach((m, k) => {
+      const { n, start } = stringNote(c, 'acoustic', m);
+      n.connect(g);
+      start(from + k * 0.035);
+      if (k === notes.length - 1) n.onended = () => { if (ringing === c) hush() };
+    });
   }, () => {});
 }
 
@@ -1268,9 +1264,9 @@ function mixer(c) {
   };
   warm.curve = curve(x => Math.tanh(2.2 * x) / 1.6);
   const guitar = {
-    // a wooden body's resonances, a clean amp, and a driven one through a speaker cabinet
-    acoustic: channel(0.85, 0.2, eq('highpass', 90), eq('peaking', 125, 3, 1.4), eq('peaking', 230, 2.5, 1.4), eq('peaking', 900, -3), eq('highshelf', 3200, 5)),
-    clean: channel(0.85, 0.26, eq('highpass', 130), eq('peaking', 450, 2), eq('peaking', 2400, 3), eq('lowpass', 5200)),
+    // recordings already have the wood in them: only a little shaping
+    acoustic: channel(0.95, 0.2, eq('highpass', 70), eq('peaking', 2400, 3)),
+    clean: channel(0.95, 0.26, eq('highpass', 80), eq('peaking', 300, 2), eq('peaking', 2200, 1)),
     crunch: channel(0.15, 0.16, gain(1)),
   };
   const sides = {}; // the same part played twice, left and right
@@ -1314,13 +1310,17 @@ function strumBand(notes, t, loud, gap, bright) {
   strummed = desk.sides[SOUND[s.jam.style][0]].map((to, side) => {
     const g = ctx.createGain(), all = [], late = side * (0.004 + Math.random() * 0.007);
     g.gain.setValueAtTime(loud * (0.92 + Math.random() * 0.16), t);
-    g.connect(to);
+    const touch = ctx.createBiquadFilter(); // a lighter stroke is a softer tone
+    touch.type = 'lowpass';
+    touch.frequency.value = bright ? 9000 : 3200;
+    touch.Q.value = 0.5;
+    touch.connect(g).connect(to);
     notes.forEach((m, k) => {
-      const n = ctx.createBufferSource();
-      n.buffer = pluck(ctx.sampleRate, m, side, bright);
-      n.connect(g);
-      n.start(t + late + k * gap);
-      all.push(n);
+      const note = stringNote(ctx, SOUND[s.jam.style][0] === 'acoustic' ? 'acoustic' : 'electric', m, side === 1);
+      if (!note) return;
+      note.n.connect(touch);
+      note.start(t + late + k * gap);
+      all.push(note.n);
     });
     return { g, all };
   });
@@ -1381,14 +1381,15 @@ function band(t, step, bar, stepTime, count) {
       let note = bassRoot(root) + { 1: 0, 3: third, 5: fifth, 6: 9, 8: 12 }[b];
       // walking lines lead into the next chord from a half step away
       if (full && ['jazz', 'blues'].includes(style) && step >= n - beatSteps && next !== bassRoot(root)) note = next + (next > bassRoot(root) ? -1 : 1);
-      const src = ctx.createBufferSource(), g = ctx.createGain(), end = t + hold * stepTime * (style === 'reggae' || style === 'ska' ? 0.8 : 0.96);
+      const pluck = stringNote(ctx, 'bass', note), g = ctx.createGain(), end = t + hold * stepTime * (style === 'reggae' || style === 'ska' ? 0.8 : 0.96);
       if (slapped) slapped.gain.setTargetAtTime(0, t, 0.008);
-      src.buffer = pluck(ctx.sampleRate, note, 'bass');
       g.gain.setValueAtTime(step ? 0.85 : 1, t);
       g.gain.setTargetAtTime(0, end, 0.02);
-      src.connect(g).connect(desk.bass);
-      src.start(t);
-      src.stop(end + 0.2);
+      if (pluck) {
+        pluck.n.connect(g).connect(desk.bass);
+        pluck.start(t);
+        pluck.n.stop(end + 0.2);
+      }
       slapped = g;
     }
   }
@@ -1410,7 +1411,8 @@ function band(t, step, bar, stepTime, count) {
       return;
     }
     damp(t, 0.012); // the hand stops the last chord
-    if (g === 's') { strumBand(notes.slice(-4), t, 0.5 * accent, 0.004, 1); damp(t + 0.085, 0.02) }
+    if (g === 's') { strumBand(notes.length > 4 ? notes.slice(-5, -1) : notes, // the middle strings: the thin ones alone sound tinny
+      t, 0.5 * accent, 0.004, 1); damp(t + 0.085, 0.02) }
     else if (g === 'U') strumBand(notes.slice(-4).reverse(), loose(), 0.34, 0.007, 0);
     else strumBand(notes, loose(), 0.45 * accent, notes.length > 3 ? 0.009 : 0.003, step ? 0 : 1);
   }
@@ -1421,16 +1423,11 @@ let jamBar = -1, jamStep = 0, jamCount = 0, page = '', board = '', seen = -1; //
 const steps = () => STYLES[s.jam.style][2].kick.length, beats = () => STYLES[s.jam.style][3] || 4;
 // Everything the band will need, as a list of small jobs
 function sounds() {
-  const rate = ctx.sampleRate, [, snare, cymbal, keys] = SOUND[s.jam.style], line = STYLES[s.jam.style][2].bass, jobs = [];
+  const rate = ctx.sampleRate, [, snare, cymbal, keys] = SOUND[s.jam.style], jobs = [];
   for (const d of ['kick', 'rim', snare, cymbal, ...(s.jam.full && snare === 'snare' ? ['open', 'crash'] : [])]) {
     for (const take of [0, 1, 2]) jobs.push(() => sample(rate, d + take, ...DRUMS[d]));
   }
   for (const [root, kind] of bars()) {
-    for (const n of strumNotes(root, kind)) for (const take of [0, 1]) for (const bright of [0, 1]) jobs.push(() => pluck(rate, n, take, bright));
-    const [, [third], [fifth]] = KINDS[kind][1];
-    for (const [c, d] of [[1, 0], [3, third], [5, fifth], [6, 9], [8, 12]]) {
-      if (line.includes(c) && (s.jam.full || c === 1 || c === 8)) jobs.push(() => pluck(rate, bassRoot(root) + d, 'bass'));
-    }
     if (keys === 'piano') for (const n of close(root, kind)) jobs.push(() => pianoNote(n));
   }
   return jobs;
@@ -1462,10 +1459,12 @@ const jam = {
     desk = mixer(ctx);
     out = desk.glue;
     jamBar = -1; jamStep = 0; jamCount = 0; strummed = []; held = slapped = null;
+    if (!loading) { loaded = false; loadStrings() }
     for (const job of sounds()) job();
   },
   schedule() {
     if (ctx.state !== 'running') return;
+    if (!loaded) { nextTime = ctx.currentTime + 0.08; return } // the first time, the guitars are still arriving
     while (nextTime < ctx.currentTime + AHEAD) {
       const n = steps(), beatLength = n / beats(), stepTime = 60 / s.jam.bpm / beatLength;
       if (nextTime >= ctx.currentTime) {
@@ -1592,6 +1591,7 @@ setJamBpm(s.jam.bpm);
 drawParts();
 jamMenus();
 drawJam(0, true);
+loadStrings();
 
 
 // ---- Switching tools: only one uses the sound at a time ----

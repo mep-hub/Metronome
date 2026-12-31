@@ -1,7 +1,8 @@
 // Works offline. The page itself comes from the network when that answers
 // quickly, so updates show at once; everything else is served from the cache.
-const CACHE = 'metronome-v3';
-const FILES = ['./', 'manifest.webmanifest', 'app-icon-180.png', 'app-icon-512.png'];
+const CACHE = 'metronome-v4';
+const FILES = ['./', 'manifest.webmanifest', 'app-icon-180.png', 'app-icon-512.png',
+  'sounds/acoustic.mp3', 'sounds/electric.mp3', 'sounds/bass.mp3'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

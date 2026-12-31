@@ -20,7 +20,7 @@ Listens through the microphone; the sound is analysed on the phone and never lea
 
 A backing band to improvise over, on one chord or 30 chord sequences, in any major or minor key and 17 styles. Simple keeps a plain steady groove; Full adds fills, ghost notes and moving bass lines. Drums, bass, guitar and keys can each be switched off. The diagram shows the current chord or the notes to solo with.
 
-Every sound is generated in the page; there are no audio files.
+Guitar and bass are recordings from [tonejs-instruments](https://github.com/Makefully-Studios/tonejs-instruments), CC BY 3.0, trimmed and retuned (see `sounds/CREDITS.txt`). Every other sound is generated in the page.
 
 ## Run
 
