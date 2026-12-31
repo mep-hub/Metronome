@@ -1093,6 +1093,16 @@ function bassNote(t, midi, length) {
   osc.start(t);
   osc.stop(t + length + 0.01);
 }
+// Evens out the full band, then rounds off any peak so it can never crackle
+function mixer(c) {
+  const even = c.createDynamicsCompressor(), master = c.createGain(), limit = c.createWaveShaper();
+  even.threshold.value = -14;
+  even.attack.value = 0.001;
+  master.gain.value = 0.7;
+  limit.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1; return Math.abs(x) < 0.6 ? x : Math.sign(x) * (0.6 + 0.3 * Math.tanh((Math.abs(x) - 0.6) / 0.3)) });
+  even.connect(master).connect(limit).connect(c.destination);
+  return even;
+}
 let strummed = null;
 function band(t, step, bar, stepTime) {
   const p = STYLES[s.jam.style][2], [root, kind] = bars()[bar];
@@ -1133,11 +1143,7 @@ function warmUp() { // make the guitar notes before they are needed
 const jam = {
   button: 'jamgo',
   reset() {
-    out = ctx.createDynamicsCompressor(); // keeps the full band from distorting
-    out.threshold.value = -14;
-    const master = ctx.createGain();
-    master.gain.value = 0.8;
-    out.connect(master).connect(ctx.destination);
+    out = mixer(ctx);
     jamBar = -1; jamStep = 0; strummed = null;
     warmUp();
   },
