@@ -1,5 +1,5 @@
 {
-  "name": "Guitar metronome",
+  "name": "Guitar metronome, tuner and chords",
   "short_name": "Metronome",
   "start_url": "./",
   "scope": "./",

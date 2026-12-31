@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Guitar metronome</title>
-<meta name="claude:search" content="A metronome for guitar practice, made for a phone. Set the tempo by slider, buttons or tapping, choose beats per bar and subdivisions, pick a sound such as woodblock or drums, and tap a beat to accent or mute it. The beats show as pearl inlays on a rosewood guitar neck with steel strings, over glossy surf green. Also called a click track or tempo trainer.">
+<title>Guitar metronome and tuner</title>
+<meta name="claude:search" content="A guitar practice app for a phone with three tools: a metronome with six sounds and accents, a tuner that listens through the microphone and covers standard, drop and open tunings, and a chord finder with fingering diagrams and a strum button. Styled as a rosewood neck with pearl inlays and steel strings over glossy surf green. Also called a click track, chromatic tuner or chord dictionary.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#9ed3bf" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14352d" media="(prefers-color-scheme: dark)">
@@ -54,14 +54,14 @@ main {
   flex-direction: column;
   justify-content: space-between;
   gap: clamp(10px, 2.2vh, 24px);
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 0 calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 0 calc(env(safe-area-inset-bottom, 0px) + 68px);
 }
 main > * { margin-inline: 20px }
 
 /* The neck: one fret space per beat */
-#neck {
+#neck, #board {
   margin-inline: 0;
-  height: clamp(84px, 14vh, 150px);
+  height: clamp(84px, 13vh, 150px);
   display: flex;
   position: relative;
   z-index: 1;
@@ -69,13 +69,13 @@ main > * { margin-inline: 20px }
   border-left: 10px solid var(--pearl);
   box-shadow: 0 -2px 0 #efe6cf, 0 2px 0 #efe6cf, 0 14px 26px -6px var(--shade);
 }
-#neck::before { /* the board's rounded edges catch less light */
+#neck::before, #board::before { /* the board's rounded edges catch less light */
   content: "";
   position: absolute; inset: 0;
   pointer-events: none;
   background: linear-gradient(#ffffff1f, transparent 22%, transparent 65%, #00000073);
 }
-#neck::after { /* strings, thin to thick */
+#neck::after, #board::after { /* strings, thin to thick */
   content: "";
   position: absolute; inset: 0;
   z-index: 2;
@@ -106,10 +106,10 @@ main > * { margin-inline: 20px }
 #neck [data-level="0"] i { background: #1c0c08a6; box-shadow: inset 0 2px 4px #000000b3, 0 1px 0 #ffffff2e }
 #neck .on i::after { opacity: 1; transform: none; transition-duration: .03s }
 
-#tempo { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; text-align: center }
-#tempo output { display: block; font-size: min(21vh, 30vw, 160px); line-height: .9; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; font-family: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif }
+#tempo, #pitch { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; text-align: center }
+#tempo output, #note { display: block; font-size: min(21vh, 30vw, 160px); line-height: .9; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; font-family: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif }
 .step { height: 64px; border-radius: 50%; display: grid; place-items: center }
-.step, #tap, #voice { background: linear-gradient(var(--panel), light-dark(#dcebe3, #143a30)); box-shadow: inset 0 1px 0 var(--rim), 0 1px 2px var(--shade), 0 8px 16px -8px var(--shade) }
+.step, #tap, select, #strings button, #roots button { background: linear-gradient(var(--panel), light-dark(#dcebe3, #143a30)); box-shadow: inset 0 1px 0 var(--rim), 0 1px 2px var(--shade), 0 8px 16px -8px var(--shade) }
 .step, #go button { transition: transform .12s ease-out }
 .step:active, #go button:active { transform: scale(.95) }
 svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
@@ -136,34 +136,78 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
 .seg label:has(:checked) { color: var(--on-solid) }
 .seg label:has(:focus-visible) { outline: 3px solid var(--red) }
 
-#sound { display: flex; align-items: center; gap: 14px; position: relative; font-size: 15px }
-#voice { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; margin: 0; padding: 0 40px 0 18px; border: 0; border-radius: 99px; color: var(--ink); font: inherit; font-size: 16px }
-#sound svg { position: absolute; right: 18px; pointer-events: none }
+.row { display: flex; align-items: center; gap: 14px; position: relative; font-size: 15px }
+select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; margin: 0; padding: 0 40px 0 18px; border: 0; border-radius: 99px; color: var(--ink); font: inherit; font-size: 16px }
+.row svg { position: absolute; right: 18px; pointer-events: none }
 
 #go { display: grid; grid-template-columns: 1fr 2fr; gap: 12px }
-#go button { height: clamp(60px, 9vh, 84px); border-radius: 99px; font-size: 22px; font-weight: 700 }
-#play { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--on-solid); background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1) 70%); box-shadow: inset 0 1px 0 #ffffff59, 0 2px 3px var(--shade), 0 14px 24px -10px var(--shade) }
-#play.playing { color: #fff; background: linear-gradient(#e2513e, #b32414 75%) }
-#play svg { fill: currentColor; stroke-width: 2 }
-#play .halt, #play.playing .run { display: none }
-#play.playing .halt { display: block }
+#go button, #listen, #strum { height: clamp(60px, 9vh, 84px); border-radius: 99px; font-size: 22px; font-weight: 700 }
+#play, #listen, #strum { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--on-solid); background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1) 70%); box-shadow: inset 0 1px 0 #ffffff59, 0 2px 3px var(--shade), 0 14px 24px -10px var(--shade) }
+#play.playing, #listen.playing { color: #fff; background: linear-gradient(#e2513e, #b32414 75%) }
+#play svg, #listen svg, #strum svg { fill: currentColor; stroke-width: 2 }
+#play .halt, #listen .halt, .playing .run { display: none }
+.playing .halt { display: block !important }
+[hidden] { display: none !important }
+
+/* Tool switch */
+#tabs { position: fixed; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: min(100% - 32px, 520px); transform: translateX(-50%) }
+#tabs label { display: flex; align-items: center; justify-content: center; gap: 5px; height: 42px; font-size: 14px }
+#tabs svg { width: 18px; height: 18px; stroke-width: 1.8 }
+@media (max-width: 359px) { #tabs svg { display: none } }
+
+/* Tuner: the neck is the gauge, its middle fret is in tune */
+#board { border-left: 0; overflow: hidden }
+#board b { position: absolute; inset: 0 auto 0 var(--x); width: 3px; margin-left: -1.5px; opacity: .55; background: linear-gradient(90deg, #77705f, #fffef6 38%, #b5ae9e 62%, #5e574a); box-shadow: 3px 0 5px #0000006b }
+#board b.mid { width: 8px; margin-left: -4px; opacity: 1 }
+#marker { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; opacity: .35; transition: transform .14s ease-out, opacity .3s }
+#marker i { width: 42px; aspect-ratio: 1; border-radius: 50%; position: relative; background: radial-gradient(circle at 32% 26%, #ffffffe6, transparent 46%), conic-gradient(from 40deg, #f6f2e6, #d5e6e1, #f7ead9, #e4dcea, #fbf8ee, #cfe0da, #f6f2e6); box-shadow: 0 0 0 1px #1c0c08 }
+#marker i::before, #marker i::after { content: ""; position: absolute; inset: -18px; border-radius: 50%; opacity: 0; transition: opacity .15s }
+#marker i::before { background: radial-gradient(circle closest-side, #fff3e6, #ff7a5c 26%, #e5402d 50%, #e5402d66 64%, transparent) }
+#marker i::after { background: radial-gradient(circle closest-side, #f4fff9, #6df0b4 26%, #17b877 50%, #17b87766 64%, transparent) }
+#tuner:is([data-state=low], [data-state=high], [data-state=ok]) #marker { opacity: 1 }
+#tuner:is([data-state=low], [data-state=high]) i::before, #tuner[data-state=ok] i::after { opacity: 1 }
+#pitch > span { font-size: 15px; opacity: .45; transition: opacity .15s }
+#tuner[data-state=low] .flat, #tuner[data-state=high] .sharp { opacity: 1 }
+#advice { min-height: 2.6em; display: grid; place-items: center }
+#strings { display: flex; justify-content: space-between; gap: 6px }
+#strings button { position: relative; flex: 0 1 52px; aspect-ratio: 1; border-radius: 50%; font-size: 18px; font-weight: 700 }
+#strings .now, #roots .now { background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1)); color: var(--on-solid) }
+#strings [aria-pressed=true] { outline: 3px solid var(--red); outline-offset: 2px }
+#strings .done::after { content: ""; position: absolute; right: 0; top: 0; width: 13px; height: 13px; border-radius: 50%; background: #17b877; box-shadow: 0 0 0 2px var(--panel) }
+#listen, #strum { width: calc(100% - 40px) }
+
+/* Chords */
+#shape { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center }
+#shape .step { width: 50px; height: 50px }
+#diagram { position: relative; align-self: center; height: clamp(180px, 37vh, 360px); max-width: calc(100% - 40px); aspect-ratio: 240 / 250 }
+#diagram::before { content: ""; position: absolute; inset: 12% 10% 11% 12.5%; border-radius: 0 0 6px 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='400'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.19 .006' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .07  0 0 0 0 .02  0 0 0 0 .01  2.6 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='240' height='400' filter='url(%23g)'/%3E%3C/svg%3E"), linear-gradient(90deg, #2e1610, #5b3226 22%, #4a271d 78%, #2a130d); box-shadow: 0 0 0 2px #efe6cf, 0 14px 26px -6px var(--shade) }
+#diagram svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; font: 700 13px "Avenir Next", Avenir, system-ui, sans-serif; text-anchor: middle }
+#diagram text { fill: var(--ink) }
+#diagram .dot text { font-size: 14px; fill: #1d1310 }
+#diagram .root text { fill: #fff }
+#name { text-align: center }
+#name h1 { margin: 0; font-size: clamp(24px, 3.8vh, 34px); line-height: 1.1; letter-spacing: -.02em }
+#name p { margin: 2px 0 0; font-size: 15px }
+#roots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px }
+#roots button { height: 44px; border-radius: 99px; font-size: 16px }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important } }
 
-@media (orientation: portrait) and (max-height: 780px) {
-  main { gap: 6px; padding-top: env(safe-area-inset-top, 0px); padding-bottom: 10px }
-  #neck { height: 84px }
-  #tempo output { font-size: min(17vh, 28vw) }
+@media (orientation: portrait) and (max-height: 830px) {
+  main { gap: 6px; padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 62px) }
+  #neck, #board { height: 84px }
+  #tempo output, #note { font-size: min(17vh, 28vw) }
   legend { margin-bottom: 3px }
   .seg label { height: 38px }
-  #go button { height: 58px }
+  #go button, #listen, #strum { height: 58px }
 }
 @media (orientation: portrait) and (max-height: 600px) {
   main { gap: 4px }
-  #neck { height: 64px }
-  #tempo output { font-size: 13vh }
+  #neck, #board { height: 64px }
+  #tempo output, #note { font-size: 13vh }
+  #roots button { height: 40px }
   .step { height: 56px; width: 56px; justify-self: center }
-  #go button { height: 54px }
+  #go button, #listen, #strum { height: 54px }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   main {
@@ -173,28 +217,53 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
   }
   main > * { margin-inline: 0 }
   #neck { grid-column: 1 / -1; height: 64px; margin-inline: calc(-1 * max(20px, env(safe-area-inset-left, 0px))) calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
+  main { padding-left: calc(max(20px, env(safe-area-inset-left, 0px)) + 68px) }
+  #tabs { left: max(12px, env(safe-area-inset-left, 0px)); top: 86px; bottom: auto; width: 58px; transform: none }
+  #tabs .seg { flex-direction: column; border-radius: 29px }
+  #tabs .seg::before { inset: 3px 3px auto; width: auto; height: calc((100% - 6px) / var(--n)); transform: translateY(calc(var(--i) * 100%)) }
+  #tabs label { flex: none; height: 52px }
+  #tabs span { position: absolute; opacity: 0 }
+  #board { height: 64px; grid-column: 1 / -1; margin-right: calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
+  #board, #neck { margin-left: calc(-68px - max(20px, env(safe-area-inset-left, 0px))) !important }
+  #pitch { grid-area: 2 / 1 / 4 / 2 }
+  #note { font-size: 88px }
+  #strset { grid-area: 2 / 2 }
+  #tuningrow { grid-area: 3 / 2 }
+  #strings button { flex-basis: 44px; font-size: 16px }
+  #listen { grid-column: 1 / -1; height: 56px; width: auto }
+  #chords { padding-top: 10px }
+  #diagram { grid-area: 1 / 1 / 5 / 2; justify-self: center; height: min(calc(100vh - 24px), 38vw); max-width: 100% }
+  #roots button { height: 38px }
+  .seg label { font-size: 14px }
+  #shape, #roots, #kindrow, #strum { grid-column: 2 }
+  #strum { height: 52px; width: auto }
   #tempo { grid-area: 2 / 1 }
   #tempo output { font-size: 88px }
   #bpm { grid-area: 3 / 1; width: 100% }
   #beats { grid-area: 2 / 2 }
   #subs { grid-area: 3 / 2 }
-  #sound { grid-area: 4 / 1; width: 170px }
+  #sound { grid-area: 4 / 1; width: 140px }
   #sound label { position: absolute; opacity: 0 }
-  #go { grid-area: 4 / 1 / auto / -1; margin-left: 186px }
+  #go { grid-area: 4 / 1 / auto / -1; margin-left: 152px }
   #go button { height: 56px }
 }
 
 /* Netlify's free plan pins a 201 x 64 badge to the bottom right: keep clear of it */
 @media (orientation: portrait) or (min-height: 501px) {
   body:has(#nl-badge-frame) main { padding-bottom: 68px }
+  body:has(#nl-badge-frame) #tabs { left: 14px; bottom: 9px; width: calc(100% - 222px); max-width: 190px; transform: none }
+  body:has(#nl-badge-frame) #tabs span { position: absolute; opacity: 0 }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  body:has(#nl-badge-frame) #go { margin-right: max(0px, 204px - env(safe-area-inset-right, 0px)) }
+  body:has(#nl-badge-frame) #chords { padding-bottom: 68px; gap: 4px 28px }
+  body:has(#nl-badge-frame) #roots button { height: 34px }
+  body:has(#nl-badge-frame) #diagram { height: min(calc(100vh - 82px), 38vw) }
+  body:has(#nl-badge-frame) :is(#go, #listen) { margin-right: max(0px, 204px - env(safe-area-inset-right, 0px)) }
 }
 </style>
 </head>
 <body>
-<main>
+<main id="metro">
   <div id="neck" role="group" aria-label="Beats. Tap one to change it between accent, normal and mute."></div>
 
   <div id="tempo">
@@ -207,7 +276,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
   <fieldset id="beats"><legend>Beats per bar</legend><div class="seg"></div></fieldset>
   <fieldset id="subs"><legend>Subdivision</legend><div class="seg"></div></fieldset>
 
-  <div id="sound">
+  <div id="sound" class="row">
     <label for="voice">Sound</label>
     <select id="voice"></select>
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
@@ -219,6 +288,43 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px }
   </div>
 </main>
 
+<main id="tuner" hidden>
+  <div id="board" aria-hidden="true">
+    <b style="--x:5%"></b><b style="--x:27.5%"></b><b class="mid" style="--x:50%"></b><b style="--x:72.5%"></b><b style="--x:95%"></b>
+    <div id="marker"><i></i></div>
+  </div>
+  <div id="pitch">
+    <span class="flat">Flat</span>
+    <div><div id="note">–</div><div id="advice" role="status"></div></div>
+    <span class="sharp">Sharp</span>
+  </div>
+  <fieldset id="strset"><legend id="strlabel"></legend><div id="strings"></div></fieldset>
+  <div id="tuningrow" class="row">
+    <label for="tuning">Tuning</label>
+    <select id="tuning"></select>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+  </div>
+  <button id="listen"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="run" d="M5 3l12 7-12 7z"/><path class="halt" d="M4 4h12v12H4z"/></svg><span>Start tuner</span></button>
+</main>
+
+<main id="chords" hidden>
+  <div id="diagram" role="img"></div>
+  <div id="shape">
+    <button class="step" id="prev" aria-label="Previous shape"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M17 6l-8 8 8 8"/></svg></button>
+    <div id="name" aria-live="polite"><h1></h1><p></p></div>
+    <button class="step" id="next" aria-label="Next shape"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M11 6l8 8-8 8"/></svg></button>
+  </div>
+  <div id="roots" role="group" aria-label="Root note"></div>
+  <div id="kindrow" class="row">
+    <label for="kind">Type</label>
+    <select id="kind"></select>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+  </div>
+  <button id="strum"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg><span>Strum</span></button>
+</main>
+
+<nav id="tabs" aria-label="Tool"><div class="seg"></div></nav>
+
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -228,7 +334,7 @@ const NORMAL = 1, ACCENT = 2;
 const freshLevels = n => Array.from({ length: n }, (_, i) => i ? NORMAL : ACCENT);
 
 // ---- Settings, remembered between visits ----
-const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click' };
+const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click', tuning: 'standard', root: 0, kind: 'major' };
 try {
   const old = JSON.parse(localStorage.getItem(KEY)) || {};
   if (Number.isFinite(old.bpm)) s.bpm = clamp(old.bpm);
@@ -236,6 +342,9 @@ try {
   if (Array.isArray(old.levels) && old.levels.length >= 1 && old.levels.length <= 7 &&
       old.levels.every(l => [0, 1, 2].includes(l))) s.levels = old.levels;
   if (typeof old.voice === 'string') s.voice = old.voice;
+  if (typeof old.tuning === 'string') s.tuning = old.tuning;
+  if (typeof old.kind === 'string') s.kind = old.kind;
+  if (Number.isInteger(old.root) && old.root >= 0 && old.root < 12) s.root = old.root;
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} };
 
@@ -243,7 +352,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch 
 // Clicks are booked ahead on the audio clock, so a busy page can't make the
 // beat wobble. The timer only tops up the queue.
 const AHEAD = 0.12, TICK = 25;
-let ctx = null, timer = 0, frame = 0, lock = null;
+let ctx = null, timer = 0, frame = 0;
 let beat = 0, sub = 0, nextTime = 0, shown = [];
 
 // Every sound is made here from these two parts, so there are no files to load.
@@ -335,10 +444,13 @@ function draw() {
 }
 const light = n => [...$('neck').children].forEach((b, i) => b.classList.toggle('on', i === n));
 
-async function keepAwake() {
+let lock = null, awake = false;
+async function keepAwake(on) {
+  awake = on;
+  if (!on) { if (lock) lock.release().catch(() => {}); lock = null; return }
   try {
     const l = await navigator.wakeLock.request('screen');
-    if (ctx) lock = l; else l.release();
+    if (awake && !lock) lock = l; else l.release();
   } catch {}
 }
 
@@ -360,7 +472,7 @@ function start() {
   };
   mine.onstatechange = begin;
   mine.resume().then(begin, () => ctx === mine && stop());
-  keepAwake();
+  keepAwake(true);
   playing(true);
 }
 
@@ -372,7 +484,7 @@ function stop() {
   const old = ctx;
   ctx = null;
   old.close().catch(() => {});
-  if (lock) { lock.release().catch(() => {}); lock = null }
+  keepAwake(false);
   light(-1);
   playing(false);
 }
@@ -383,7 +495,7 @@ function playing(on) {
 
 $('play').onclick = () => ctx ? stop() : start();
 // iOS freezes hidden pages, so stop cleanly rather than stutter.
-document.addEventListener('visibilitychange', () => { if (document.hidden) stop() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); mute(); hush() } });
 
 // ---- Tempo ----
 function setBpm(v) {
@@ -459,6 +571,362 @@ $('voice').onchange = e => { s.voice = e.target.value; save() };
 
 neck();
 setBpm(s.bpm);
+
+// ---- Tuner ----
+const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const SHARPS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const STANDARD = [40, 45, 50, 55, 59, 64], DROP_D = [38, 45, 50, 55, 59, 64]; // MIDI notes, thickest string first
+const down = (notes, by) => notes.map(m => m - by);
+const TUNINGS = { // name, strings, how to spell the notes
+  standard: ['Standard (E)', STANDARD, FLATS],
+  half: ['Half step down (E♭)', down(STANDARD, 1), FLATS],
+  whole: ['Whole step down (D)', down(STANDARD, 2), FLATS],
+  down3: ['1½ steps down (C♯)', down(STANDARD, 3), SHARPS],
+  down4: ['2 steps down (C)', down(STANDARD, 4), FLATS],
+  dropd: ['Drop D', DROP_D, FLATS],
+  dropcs: ['Drop C♯', down(DROP_D, 1), SHARPS],
+  dropc: ['Drop C', down(DROP_D, 2), FLATS],
+  dropb: ['Drop B', down(DROP_D, 3), SHARPS],
+  doubled: ['Double drop D', [38, 45, 50, 55, 59, 62], FLATS],
+  dadgad: ['DADGAD', [38, 45, 50, 55, 57, 62], FLATS],
+  opend: ['Open D', [38, 45, 50, 54, 57, 62], SHARPS],
+  opene: ['Open E', [40, 47, 52, 56, 59, 64], SHARPS],
+  openg: ['Open G', [38, 43, 50, 55, 59, 62], FLATS],
+  opena: ['Open A', [40, 45, 52, 57, 61, 64], SHARPS],
+  openc: ['Open C', [36, 43, 48, 55, 60, 64], FLATS],
+  any: ['Any note', [], FLATS],
+};
+const TUNING_GROUPS = [['Standard', ['standard', 'half', 'whole', 'down3', 'down4']],
+  ['Drop', ['dropd', 'dropcs', 'dropc', 'dropb', 'doubled']],
+  ['Open', ['dadgad', 'opend', 'opene', 'openg', 'opena', 'openc']], ['Chromatic', ['any']]];
+const strings = () => TUNINGS[s.tuning][1];
+const noteName = m => TUNINGS[s.tuning][2][m % 12];
+const IN_TUNE = 4; // cents
+
+// Pitch in Hz, or 0 if there is no clear note (McLeod pitch method: find the
+// shift at which the wave best matches itself).
+function findPitch(x, rate) {
+  const n = x.length, last = Math.min(n >> 1, Math.ceil(rate / 50));
+  let mean = 0, power = 0;
+  for (const v of x) mean += v / n;
+  for (let i = 0; i < n; i++) { x[i] -= mean; power += x[i] * x[i] }
+  if (Math.sqrt(power / n) < 0.0015) return 0;
+  const match = new Float32Array(last + 1);
+  let m = 2 * power;
+  for (let lag = 0; lag <= last; lag++) {
+    if (lag) m -= x[lag - 1] ** 2 + x[n - lag] ** 2;
+    let sum = 0;
+    for (let i = 0, end = n - lag; i < end; i++) sum += x[i] * x[i + lag];
+    match[lag] = 2 * sum / m;
+  }
+  let lag = 1;
+  while (lag < last && match[lag] > 0) lag++; // leave the peak at zero shift
+  const peaks = [];
+  let best = 0;
+  while (lag < last) {
+    while (lag < last && match[lag] <= 0) lag++;
+    let top = lag;
+    while (lag < last && match[lag] > 0) { if (match[lag] > match[top]) top = lag; lag++ }
+    if (top < last && match[top] > match[top - 1] && match[top] >= match[top + 1]) { peaks.push(top); best = Math.max(best, match[top]) }
+  }
+  if (best < 0.88) return 0;
+  const p = peaks.find(q => match[q] > best * 0.93);
+  const a = match[p - 1], b = match[p], c = match[p + 1];
+  return rate / (p + (a - c) / (2 * (a - 2 * b + c)));
+}
+
+let mic = null, only = -1, recent = [], heard = 0, steady = 0;
+const done = new Set(), IDLE = 'Tap Start tuner, then pluck a string';
+
+function drawStrings(now = -1) {
+  $('strset').hidden = !strings().length;
+  $('strlabel').textContent = only < 0 ? 'String: auto, or tap one' : `String ${6 - only} only, tap again for auto`;
+  const row = $('strings');
+  if (row.dataset.tuning !== s.tuning) {
+    row.dataset.tuning = s.tuning;
+    row.innerHTML = strings().map((m, i) => `<button data-i="${i}">${noteName(m)}</button>`).join('');
+  }
+  [...row.children].forEach((b, i) => {
+    b.classList.toggle('now', i === now);
+    b.classList.toggle('done', done.has(i));
+    b.setAttribute('aria-pressed', i === only);
+    b.setAttribute('aria-label', `String ${6 - i}, ${noteName(strings()[i])}${done.has(i) ? ', in tune' : ''}`);
+  });
+}
+function say(text) { if ($('advice').textContent !== text) $('advice').textContent = text }
+function rest(text) {
+  $('tuner').dataset.state = '';
+  $('note').textContent = '–';
+  $('marker').style.transform = '';
+  recent = []; steady = 0;
+  say(text);
+  drawStrings(only);
+}
+
+function reading(hz, now) {
+  if (!hz) {
+    if (heard && now - heard > 2500) { heard = 0; rest('Pluck a string') }
+    else if (now - heard > 400) { recent = []; steady = 0 }
+    return;
+  }
+  heard = now;
+  recent = [...recent, 69 + 12 * Math.log2(hz / 440)].slice(-5);
+  if (recent.length < 3) return;
+  const midi = [...recent].sort((a, b) => a - b)[recent.length >> 1]; // middle value: ignores stray readings
+  let i = only;
+  if (i < 0) strings().forEach((m, k) => { if (i < 0 || Math.abs(midi - m) < Math.abs(midi - strings()[i])) i = k });
+  const target = i < 0 ? Math.round(midi) : strings()[i];
+  const cents = Math.round((midi - target) * 100), off = Math.abs(cents);
+  $('note').textContent = noteName(target);
+  if (off > 400) { // don't tell someone to keep tightening the wrong string
+    $('tuner').dataset.state = '';
+    $('marker').style.transform = '';
+    steady = 0;
+    say('That sounds like another string');
+    return drawStrings(i);
+  }
+  $('marker').style.transform = `translateX(${Math.max(-50, Math.min(50, cents)) * 0.9}%)`;
+  const state = off <= IN_TUNE ? 'ok' : cents < 0 ? 'low' : 'high';
+  $('tuner').dataset.state = state;
+  say(state === 'ok' ? 'In tune' : state === 'low' ? `Tighten: ${off} cents flat` : `Loosen: ${off} cents sharp`);
+  steady = state === 'ok' ? steady + 1 : 0;
+  if (i >= 0 && steady >= 8) done.add(i);
+  drawStrings(i);
+}
+
+async function listen() {
+  stop();
+  const mine = mic = { ctx: null, stream: null, timer: 0 };
+  listening(true);
+  rest('Waiting for the microphone');
+  try {
+    // "playback", which the metronome uses, would block the microphone on iPhone
+    try { navigator.audioSession.type = 'play-and-record' } catch {}
+    mine.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    mine.ctx.resume().catch(() => {});
+    // Phone-call clean-up treats a ringing string as noise, so turn it off.
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (mic !== mine) return stream.getTracks().forEach(k => k.stop());
+    mine.stream = stream;
+    stream.getAudioTracks()[0].onended = () => { if (mic === mine) mute() };
+    await mine.ctx.resume();
+    if (mic !== mine) return;
+    const rumble = mine.ctx.createBiquadFilter(), ear = mine.ctx.createAnalyser(), silent = mine.ctx.createGain();
+    rumble.type = 'highpass';
+    rumble.frequency.value = 45;
+    ear.fftSize = 4096;
+    silent.gain.value = 0; // nothing is played, but Safari only runs audio that leads to the output
+    mine.ctx.createMediaStreamSource(stream).connect(rumble).connect(ear).connect(silent).connect(mine.ctx.destination);
+    const wave = new Float32Array(ear.fftSize);
+    heard = 0;
+    say('Pluck a string');
+    mine.timer = setInterval(() => {
+      ear.getFloatTimeDomainData(wave);
+      reading(findPitch(wave, mine.ctx.sampleRate), performance.now());
+    }, 60);
+    keepAwake(true);
+  } catch (e) {
+    if (mic !== mine) return;
+    mute();
+    say(e.name === 'NotAllowedError' ? 'Microphone is blocked. Allow it for this site, then try again.'
+      : e.name === 'NotFoundError' ? 'No microphone found' : "Couldn't use the microphone. Try again.");
+  }
+}
+function mute() {
+  if (!mic) return;
+  const { ctx: c, stream, timer: k } = mic;
+  mic = null;
+  clearInterval(k);
+  if (stream) stream.getTracks().forEach(x => x.stop());
+  if (c) c.close().catch(() => {});
+  keepAwake(false);
+  listening(false);
+  rest(IDLE);
+}
+function listening(on) {
+  $('listen').lastChild.textContent = on ? 'Stop tuner' : 'Start tuner';
+  $('listen').classList.toggle('playing', on);
+}
+$('listen').onclick = () => mic ? mute() : listen();
+$('strings').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  only = only === +b.dataset.i ? -1 : +b.dataset.i;
+  recent = []; steady = 0;
+  drawStrings(only);
+};
+if (!Object.hasOwn(TUNINGS, s.tuning)) s.tuning = 'standard';
+$('tuning').innerHTML = TUNING_GROUPS.map(([g, ids]) => `<optgroup label="${g}">${ids.map(id => `<option value="${id}">${TUNINGS[id][0]}</option>`).join('')}</optgroup>`).join('');
+$('tuning').value = s.tuning;
+$('tuning').onchange = e => {
+  s.tuning = e.target.value;
+  only = -1; done.clear();
+  save();
+  rest(mic ? 'Pluck a string' : IDLE);
+};
+rest(IDLE);
+
+// ---- Chords ----
+// Frets and fingers run from the thickest string to the thinnest; x = not played.
+const ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+// Movable shapes: which string holds the root, frets counted from the root's
+// fret, and fingers. The same finger twice on one fret is a barre.
+const X = null;
+const KINDS = { // name, chord notes as [half steps, letters] above the root, shapes
+  major: ['Major', [[0, 0], [4, 2], [7, 4]], [[0, [0, 2, 2, 1, 0, 0], '134211'], [1, [X, 0, 2, 2, 2, 0], 'x12341'], [2, [X, X, 0, 2, 3, 2], 'xx1243']]],
+  minor: ['Minor', [[0, 0], [3, 2], [7, 4]], [[0, [0, 2, 2, 0, 0, 0], '134111'], [1, [X, 0, 2, 2, 1, 0], 'x13421'], [2, [X, X, 0, 2, 3, 1], 'xx1342']]],
+  '7': ['7', [[0, 0], [4, 2], [7, 4], [10, 6]], [[0, [0, 2, 0, 1, 0, 0], '131211'], [1, [X, 0, 2, 0, 2, 0], 'x13141'], [2, [X, X, 0, 2, 1, 2], 'xx1324']]],
+  maj7: ['Major 7', [[0, 0], [4, 2], [7, 4], [11, 6]], [[0, [0, X, 1, 1, 0, X], '1x342x'], [1, [X, 0, 2, 1, 2, 0], 'x13241'], [2, [X, X, 0, 2, 2, 2], 'xx1333']]],
+  m7: ['Minor 7', [[0, 0], [3, 2], [7, 4], [10, 6]], [[0, [0, 2, 0, 0, 0, 0], '131111'], [1, [X, 0, 2, 0, 1, 0], 'x13121'], [2, [X, X, 0, 2, 1, 1], 'xx1423']]],
+  '5': ['5 (power chord)', [[0, 0], [7, 4]], [[0, [0, 2, 2, X, X, X], '134xxx'], [1, [X, 0, 2, 2, X, X], 'x134xx'], [2, [X, X, 0, 2, 3, X], 'xx134x']]],
+  sus2: ['Sus2', [[0, 0], [2, 1], [7, 4]], [[1, [X, 0, 2, 2, 0, 0], 'x13411'], [2, [X, X, 0, 2, 3, 0], 'xx1341']]],
+  sus4: ['Sus4', [[0, 0], [5, 3], [7, 4]], [[0, [0, 2, 2, 2, 0, 0], '123411'], [1, [X, 0, 2, 2, 3, 0], 'x12341'], [2, [X, X, 0, 2, 3, 3], 'xx1234']]],
+  '7sus4': ['7sus4', [[0, 0], [5, 3], [7, 4], [10, 6]], [[0, [0, 2, 0, 2, 0, 0], '131411'], [1, [X, 0, 2, 0, 3, 0], 'x13141']]],
+  add9: ['Add9', [[0, 0], [4, 2], [7, 4], [2, 1]], [[1, [X, 0, -1, -3, 0, X], 'x3214x']]],
+  '6': ['6', [[0, 0], [4, 2], [7, 4], [9, 5]], [[0, [0, X, -1, 1, 0, X], '2x143x'], [1, [X, 0, 2, 2, 2, 2], 'x13333'], [2, [X, X, 0, 2, 0, 2], 'xx1314']]],
+  m6: ['Minor 6', [[0, 0], [3, 2], [7, 4], [9, 5]], [[0, [0, X, -1, 0, 0, X], '2x134x'], [2, [X, X, 0, 2, 0, 1], 'xx1312']]],
+  '9': ['9', [[0, 0], [4, 2], [7, 4], [10, 6], [2, 1]], [[1, [X, 0, -1, 0, 0, 0], 'x21333']]],
+  m9: ['Minor 9', [[0, 0], [3, 2], [7, 4], [10, 6], [2, 1]], [[1, [X, 0, -2, 0, 0, X], 'x2134x']]],
+  dim: ['Diminished', [[0, 0], [3, 2], [6, 4]], [[1, [X, 0, 1, 2, 1, X], 'x1243x'], [2, [X, X, 0, 1, 3, 1], 'xx1243']]],
+  dim7: ['Diminished 7', [[0, 0], [3, 2], [6, 4], [9, 6]], [[1, [X, 0, 1, -1, 1, X], 'x2314x'], [2, [X, X, 0, 1, 0, 1], 'xx1324']]],
+  m7b5: ['Minor 7♭5', [[0, 0], [3, 2], [6, 4], [10, 6]], [[0, [0, X, 0, 0, -1, X], '2x341x'], [1, [X, 0, 1, 0, 1, X], 'x1324x'], [2, [X, X, 0, 1, 1, 1], 'xx1333']]],
+  aug: ['Augmented', [[0, 0], [4, 2], [8, 4]], [[0, [0, X, 2, 1, 1, X], '1x423x'], [1, [X, 0, 3, 2, 2, X], 'x1423x'], [2, [X, X, 0, 3, 3, 2], 'xx1342']]],
+};
+// Familiar open shapes that the movable ones don't give
+const OPEN = {
+  'C major': ['x32010'], 'G major': ['320003'], 'F major': [['xx3211', 'xx3211']],
+  'C 7': ['x32310'], 'G 7': ['320001'], 'B 7': ['x21202'],
+  'C maj7': ['x32000'], 'F maj7': ['xx3210'], 'G maj7': ['320002'], 'E maj7': ['021100'],
+  'E m7': ['022030'], 'B m7': ['x20202'],
+  'C sus2': ['x30033'], 'C sus4': ['x33011'], 'G sus4': ['3x0013'],
+  'C add9': ['x32030'], 'G add9': ['320203'], 'A add9': ['x02420'], 'E add9': ['022102'],
+  'C 6': ['x32210'], 'G 6': ['320000'], 'E 6': ['022120'], 'E m6': ['022020'], 'A m6': ['x02212'],
+  'E 9': ['020102'], 'A 9': ['x02423'], 'G 9': ['3x0201'], 'E m9': ['020002'],
+  'C aug': ['x32110'],
+};
+// Open shapes: lower frets take lower fingers
+function openFingers(frets) {
+  const f = frets.map(v => v === X ? 'x' : '0');
+  frets.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, i], k) => { f[i] = String(k + 1) });
+  return f.join('');
+}
+function shapesFor(root, kind) {
+  const list = (OPEN[`${ROOTS[root]} ${kind}`] || []).map(o => {
+    const [text, fingers] = [].concat(o), frets = [...text].map(c => c === 'x' ? X : +c);
+    return { frets, fingers: fingers || openFingers(frets) };
+  });
+  const movable = KINDS[kind][2].map(([string, rel, fingers]) => {
+    let at = (root - STANDARD[string] % 12 + 12) % 12;
+    if (rel.some(v => v !== X && at + v < 0)) at += 12;
+    const frets = rel.map(v => v === X ? X : v + at);
+    return { frets, fingers: frets.includes(0) ? openFingers(frets) : fingers };
+  });
+  const low = o => Math.max(...o.frets.filter(v => v !== X));
+  return [...list, ...movable.sort((a, b) => low(a) - low(b))]
+    .filter((o, i, all) => all.findIndex(p => p.frets.join() === o.frets.join()) === i);
+}
+// Spelled properly: each chord note keeps its own letter, so C minor has E♭, not D♯
+function spell(root, [half, letters]) {
+  const L = 'CDEFGAB', natural = [0, 2, 4, 5, 7, 9, 11];
+  const k = (L.indexOf(ROOTS[root][0]) + letters) % 7;
+  const bend = ((root + half - natural[k]) % 12 + 18) % 12 - 6;
+  return L[k] + (bend < 0 ? '♭' : '♯').repeat(Math.abs(bend));
+}
+
+let which = 0;
+function drawChord() {
+  const [title, notes] = KINDS[s.kind], all = shapesFor(s.root, s.kind);
+  which = (which + all.length) % all.length;
+  const { frets, fingers } = all[which];
+  const spelled = Object.fromEntries(notes.map(n => [(s.root + n[0]) % 12, spell(s.root, n)]));
+  const used = frets.filter(v => v > 0), first = Math.max(...used) <= 4 ? 1 : Math.min(...used);
+  const x = i => 42 + i * 34, y = f => 32 + (f - first + 1) * 47.5 - 24; // the wood: x 30-216, y 30-222
+  let g = '<defs><linearGradient id="wire" x2="0" y2="1"><stop stop-color="#77705f"/><stop offset=".4" stop-color="#fffef6"/><stop offset="1" stop-color="#5e574a"/></linearGradient></defs>';
+  for (let f = first; f < first + 4; f++) {
+    if ([3, 5, 7, 9, 15].includes(f)) g += `<circle cx="127" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/>`;
+    if (f === 12) g += `<circle cx="93" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/><circle cx="161" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/>`;
+    g += `<rect x="30" y="${y(f) + 22}" width="186" height="4" fill="url(#wire)"/>`;
+  }
+  g += first === 1 ? '<rect x="28" y="27" width="190" height="7" rx="2" fill="#f4f1e6"/>' : `<text x="14" y="${y(first) + 5}">${first}fr</text>`;
+  frets.forEach((v, i) => {
+    const w = 3.4 - i * 0.4;
+    g += `<rect x="${x(i) - w / 2 + 1.5}" y="32" width="${w}" height="190" opacity=".4"/><rect x="${x(i) - w / 2}" y="32" width="${w}" height="190" fill="#d8d2c4"/>`;
+    g += `<text x="${x(i)}" y="20">${v === X ? '×' : v === 0 ? '○' : ''}</text>`;
+    if (v !== X) g += `<text x="${x(i)}" y="243">${spelled[(STANDARD[i] + v) % 12]}</text>`;
+  });
+  for (const n of '1234') { // barres
+    const at = [...fingers].flatMap((c, i) => c === n ? [i] : []);
+    if (at.length > 1) g += `<rect x="${x(at[0]) - 9}" y="${y(frets[at[0]]) - 9}" width="${x(at.at(-1)) - x(at[0]) + 18}" height="18" rx="9" fill="#e9e4d5"/>`;
+  }
+  frets.forEach((v, i) => {
+    if (!v) return;
+    const isRoot = (STANDARD[i] + v) % 12 === s.root;
+    g += `<g class="dot${isRoot ? ' root' : ''}"><circle cx="${x(i)}" cy="${y(v)}" r="14.5" fill="${isRoot ? '#d23a28' : '#f6f2e8'}" stroke="#1c0c08"/><text x="${x(i)}" y="${y(v) + 5}">${fingers[i]}</text></g>`;
+  });
+  $('diagram').innerHTML = `<svg viewBox="0 0 240 250" aria-hidden="true">${g}</svg>`;
+  $('diagram').setAttribute('aria-label', 'Thickest string first: ' + frets.map(v => v === X ? 'not played' : v === 0 ? 'open' : `fret ${v}`).join(', '));
+  $('name').firstChild.textContent = `${ROOTS[s.root]} ${title.toLowerCase()}`;
+  $('name').lastChild.textContent = `${notes.map(n => spell(s.root, n)).join('  ')}  ·  shape ${which + 1} of ${all.length}`;
+  $('prev').style.visibility = $('next').style.visibility = all.length > 1 ? '' : 'hidden';
+  [...$('roots').children].forEach((b, i) => { b.classList.toggle('now', i === s.root); b.setAttribute('aria-pressed', i === s.root) });
+  return frets;
+}
+
+let ringing = null;
+function hush() { if (ringing) ringing.close().catch(() => {}); ringing = null }
+function strum() { // plucked strings: a burst of noise going round a loop, softened each time
+  stop(); hush();
+  try { navigator.audioSession.type = 'playback' } catch {}
+  const c = ringing = new (window.AudioContext || window.webkitAudioContext)();
+  const rate = c.sampleRate, out = c.createBuffer(1, rate * 2.6, rate), d = out.getChannelData(0);
+  drawChord().map((v, i) => v === X ? 0 : 440 * 2 ** ((STANDARD[i] + v - 69) / 12)).filter(Boolean).forEach((hz, k) => {
+    const period = rate / hz - 0.5, n = Math.floor(period), part = period - n, start = Math.floor(k * 0.035 * rate);
+    const loop = Array.from({ length: n + 1 }, () => Math.random() * 2 - 1);
+    const y = new Float32Array(d.length - start);
+    let soft = 0;
+    for (let i = 0; i < y.length; i++) {
+      if (i <= n) y[i] = soft += (loop[i] - soft) * 0.45;
+      else { // part-sample delay keeps high notes in tune
+        const a = y[i - n], b = y[i - n - 1], e = i > n + 1 ? y[i - n - 2] : 0;
+        y[i] = 0.4985 * ((1 - part) * (a + b) + part * (b + e));
+      }
+      d[start + i] += y[i];
+    }
+  });
+  let peak = 0;
+  for (const v of d) peak = Math.max(peak, Math.abs(v));
+  const fadeFrom = d.length - rate * 0.3;
+  for (let i = 0; i < d.length; i++) d[i] *= 0.9 / peak * (i > fadeFrom ? (d.length - i) / (rate * 0.3) : 1);
+  const src = c.createBufferSource();
+  src.buffer = out;
+  src.connect(c.destination);
+  src.onended = () => { if (ringing === c) hush() };
+  c.resume().then(() => src.start(), () => {});
+}
+
+if (!Object.hasOwn(KINDS, s.kind)) s.kind = 'major';
+$('roots').innerHTML = ROOTS.map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
+$('kind').innerHTML = Object.entries(KINDS).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('');
+$('kind').value = s.kind;
+$('kind').onchange = e => { s.kind = e.target.value; which = 0; save(); drawChord() };
+$('roots').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) { s.root = +b.dataset.i; which = 0; save(); drawChord() }
+};
+$('prev').onclick = () => { which--; drawChord() };
+$('next').onclick = () => { which++; drawChord() };
+$('strum').onclick = strum;
+drawChord();
+
+// ---- Switching tools: only one uses the sound at a time ----
+const TOOLS = [['metro', 'Metronome', 'M7 3h6l4 14H3zM10 13l5-9'], ['tuner', 'Tuner', 'M6 2v6a4 4 0 0 0 8 0V2M10 12v6'],
+  ['chords', 'Chords', 'M4 3h12v14H4zM8 3v14M12 3v14M4 8h12M4 12.5h12']];
+choices('tabs', TOOLS.map(([, name, d], i) => [i, `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span>`]), 0, n => {
+  TOOLS.forEach(([id], i) => { $(id).hidden = i !== n });
+  scrollTo(0, 0);
+  stop(); mute(); hush();
+  if (n === 1) listen();
+});
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
