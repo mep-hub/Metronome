@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Guitar metronome and tuner</title>
-<meta name="claude:search" content="A guitar practice app for a phone with three tools: a metronome with six sounds and accents, a tuner that listens through the microphone and covers standard, drop and open tunings, and a chord finder with fingering diagrams and a strum button. Styled as a rosewood neck with pearl inlays and steel strings over glossy surf green. Also called a click track, chromatic tuner or chord dictionary.">
+<meta name="claude:search" content="A guitar practice app for a phone with four tools: a metronome with six sounds and accents, a tuner that listens through the microphone and covers standard, drop and open tunings, a chord finder with fingering diagrams, and backing tracks to jam along to in any key. Styled as a rosewood neck with pearl inlays and steel strings over glossy surf green. Also called a click track, chromatic tuner or chord dictionary.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#9ed3bf" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14352d" media="(prefers-color-scheme: dark)">
@@ -59,7 +59,7 @@ main {
 main > * { margin-inline: 20px }
 
 /* The neck: one fret space per beat */
-#neck, #board {
+#neck, #board, #jamneck {
   margin-inline: 0;
   height: clamp(84px, 13vh, 150px);
   display: flex;
@@ -69,13 +69,13 @@ main > * { margin-inline: 20px }
   border-left: 10px solid var(--pearl);
   box-shadow: 0 -2px 0 #efe6cf, 0 2px 0 #efe6cf, 0 14px 26px -6px var(--shade);
 }
-#neck::before, #board::before { /* the board's rounded edges catch less light */
+#neck::before, #board::before, #jamneck::before { /* the board's rounded edges catch less light */
   content: "";
   position: absolute; inset: 0;
   pointer-events: none;
   background: linear-gradient(#ffffff1f, transparent 22%, transparent 65%, #00000073);
 }
-#neck::after, #board::after { /* strings, thin to thick */
+#neck::after, #board::after, #jamneck::after { /* strings, thin to thick */
   content: "";
   position: absolute; inset: 0;
   z-index: 2;
@@ -109,7 +109,7 @@ main > * { margin-inline: 20px }
 #tempo, #pitch { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; text-align: center }
 #tempo output, #note { display: block; font-size: min(21vh, 30vw, 160px); line-height: .9; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; font-family: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif }
 .step { height: 64px; border-radius: 50%; display: grid; place-items: center }
-.step, #tap, select, #strings button, #roots button { background: linear-gradient(var(--panel), light-dark(#dcebe3, #143a30)); box-shadow: inset 0 1px 0 var(--rim), 0 1px 2px var(--shade), 0 8px 16px -8px var(--shade) }
+.step, #tap, select, #strings button, #roots button, #parts button { background: linear-gradient(var(--panel), light-dark(#dcebe3, #143a30)); box-shadow: inset 0 1px 0 var(--rim), 0 1px 2px var(--shade), 0 8px 16px -8px var(--shade) }
 .step, #go button { transition: transform .12s ease-out }
 .step:active, #go button:active { transform: scale(.95) }
 svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
@@ -141,19 +141,18 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 .row svg { position: absolute; right: 18px; pointer-events: none }
 
 #go { display: grid; grid-template-columns: 1fr 2fr; gap: 12px }
-#go button, #listen, #strum { height: clamp(60px, 9vh, 84px); border-radius: 99px; font-size: 22px; font-weight: 700 }
-#play, #listen, #strum { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--on-solid); background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1) 70%); box-shadow: inset 0 1px 0 #ffffff59, 0 2px 3px var(--shade), 0 14px 24px -10px var(--shade) }
-#play.playing, #listen.playing { color: #fff; background: linear-gradient(#e2513e, #b32414 75%) }
-#play svg, #listen svg, #strum svg { fill: currentColor; stroke-width: 2 }
-#play .halt, #listen .halt, .playing .run { display: none }
+#go button, #listen, #strum, #jamgo { height: clamp(60px, 9vh, 84px); border-radius: 99px; font-size: 22px; font-weight: 700 }
+#play, #listen, #strum, #jamgo { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--on-solid); background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1) 70%); box-shadow: inset 0 1px 0 #ffffff59, 0 2px 3px var(--shade), 0 14px 24px -10px var(--shade) }
+#play.playing, #listen.playing, #jamgo.playing { color: #fff; background: linear-gradient(#e2513e, #b32414 75%) }
+#play svg, #listen svg, #strum svg, #jamgo svg { fill: currentColor; stroke-width: 2 }
+#play .halt, #listen .halt, #jamgo .halt, .playing .run { display: none }
 .playing .halt { display: block !important }
 [hidden] { display: none !important }
 
 /* Tool switch */
 #tabs { position: fixed; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: min(100% - 32px, 520px); transform: translateX(-50%) }
-#tabs label { display: flex; align-items: center; justify-content: center; gap: 5px; height: 42px; font-size: 14px }
-#tabs svg { width: 18px; height: 18px; stroke-width: 1.8 }
-@media (max-width: 359px) { #tabs svg { display: none } }
+#tabs label { display: flex; align-items: center; justify-content: center; height: 42px; font-size: 14px; letter-spacing: -.01em }
+#tabs svg { display: none; width: 20px; height: 20px; stroke-width: 1.8 }
 
 /* Tuner: the neck is the gauge, its middle fret is in tune */
 #board { border-left: 0; overflow: hidden }
@@ -173,43 +172,68 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 #level i { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .08s linear }
 #strings { display: flex; justify-content: space-between; gap: 6px }
 #strings button { position: relative; flex: 0 1 52px; aspect-ratio: 1; border-radius: 50%; font-size: 18px; font-weight: 700 }
-#strings .now, #roots .now { background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1)); color: var(--on-solid) }
+#strings .now, #roots .now, #parts [aria-pressed=true] { background: linear-gradient(light-dark(#4a3630, #ffffff), light-dark(#1d1310, #c5dcd1)); color: var(--on-solid) }
 #strings [aria-pressed=true] { outline: 3px solid var(--red); outline-offset: 2px }
 #strings .done::after { content: ""; position: absolute; right: 0; top: 0; width: 13px; height: 13px; border-radius: 50%; background: #17b877; box-shadow: 0 0 0 2px var(--panel) }
-#listen, #strum { width: calc(100% - 40px) }
+#listen, #strum, #jamgo { width: calc(100% - 40px) }
 
 /* Chords */
 #shape { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center }
 #shape .step { width: 50px; height: 50px }
-#diagram { position: relative; align-self: center; height: clamp(180px, 37vh, 360px); max-width: calc(100% - 40px); aspect-ratio: 240 / 250 }
-#diagram::before { content: ""; position: absolute; inset: 12% 10% 11% 12.5%; border-radius: 0 0 6px 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='400'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.19 .006' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .07  0 0 0 0 .02  0 0 0 0 .01  2.6 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='240' height='400' filter='url(%23g)'/%3E%3C/svg%3E"), linear-gradient(90deg, #2e1610, #5b3226 22%, #4a271d 78%, #2a130d); box-shadow: 0 0 0 2px #efe6cf, 0 14px 26px -6px var(--shade) }
-#diagram svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; font: 700 13px "Avenir Next", Avenir, system-ui, sans-serif; text-anchor: middle }
-#diagram text { fill: var(--ink) }
-#diagram .dot text { font-size: 14px; fill: #1d1310 }
-#diagram .root text { fill: #fff }
+.diagram { position: relative; aspect-ratio: 240 / 250 }
+#diagram { align-self: center; height: clamp(180px, 37vh, 360px); max-width: calc(100% - 40px) }
+.diagram::before { content: ""; position: absolute; inset: 12% 10% 11% 12.5%; border-radius: 0 0 6px 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='400'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.19 .006' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .07  0 0 0 0 .02  0 0 0 0 .01  2.6 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='240' height='400' filter='url(%23g)'/%3E%3C/svg%3E"), linear-gradient(90deg, #2e1610, #5b3226 22%, #4a271d 78%, #2a130d); box-shadow: 0 0 0 2px #efe6cf, 0 14px 26px -6px var(--shade) }
+.diagram svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; font: 700 13px "Avenir Next", Avenir, system-ui, sans-serif; text-anchor: middle }
+.diagram text { fill: var(--ink) }
+.diagram .dot text { font-size: 14px; fill: #1d1310 }
+.diagram .root text { fill: #fff }
 #name { text-align: center }
 #name h1 { margin: 0; font-size: clamp(24px, 3.8vh, 34px); line-height: 1.1; letter-spacing: -.02em }
 #name p { margin: 2px 0 0; font-size: 15px }
 #roots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px }
 #roots button { height: 44px; border-radius: 99px; font-size: 16px }
 
+/* Jam: each fret space on the neck is one bar */
+#jamneck .bar { flex: 1; display: grid; place-items: center; position: relative }
+#jamneck .bar::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 5px; background: linear-gradient(90deg, #77705f, #fffef6 38%, #b5ae9e 62%, #5e574a); box-shadow: 3px 0 5px #0000006b }
+#jamneck b { position: relative; z-index: 3; min-width: 46px; padding: 5px 10px; border-radius: 99px; text-align: center; font-size: 18px; color: #1d1310; background: linear-gradient(#fffdf6, #dcd6c6); box-shadow: 0 0 0 1px #1c0c08, 0 3px 6px #00000080 }
+#jamneck .now b { color: #fff; background: linear-gradient(#f0604c, #c42e1d); box-shadow: 0 0 0 1px #1c0c08, 0 0 22px 6px #e5402d8c }
+#now { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center }
+#jdiagram { height: clamp(124px, 23vh, 230px) }
+#now h1 { margin: 0; font-size: clamp(40px, 8vh, 72px); line-height: 1; letter-spacing: -.03em }
+#now p { margin: 4px 0 0; font-size: 15px }
+#pulse { display: flex; gap: 8px; margin-top: 8px }
+#pulse i { width: 11px; height: 11px; border-radius: 50%; background: var(--track) }
+#pulse .on { background: var(--red) }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.pick { display: flex; align-items: center; position: relative }
+.pick select { width: 100% }
+.pick svg { position: absolute; right: 16px; pointer-events: none }
+#jtempo { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center }
+#jtempo .step { height: 44px; width: 60px; border-radius: 99px }
+#jtempo b { font-size: 24px; font-variant-numeric: tabular-nums }
+#parts { display: flex; gap: 8px }
+#parts button { flex: 1; height: 42px; border-radius: 99px; font-size: 15px }
+
+@media (max-width: 380px) { #tabs label { font-size: 13px } }
+
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important } }
 
 @media (orientation: portrait) and (max-height: 830px) {
   main { gap: 6px; padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 62px) }
-  #neck, #board { height: 84px }
+  #neck, #board, #jamneck { height: 84px }
   #tempo output, #note { font-size: min(17vh, 28vw) }
   legend { margin-bottom: 3px }
   .seg label { height: 38px }
-  #go button, #listen, #strum { height: 58px }
+  #go button, #listen, #strum, #jamgo { height: 58px }
 }
 @media (orientation: portrait) and (max-height: 600px) {
   main { gap: 4px }
-  #neck, #board { height: 64px }
+  #neck, #board, #jamneck { height: 64px }
   #tempo output, #note { font-size: 13vh }
   #roots button { height: 40px }
   .step { height: 56px; width: 56px; justify-self: center }
-  #go button, #listen, #strum { height: 54px }
+  #go button, #listen, #strum, #jamgo { height: 54px }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   main {
@@ -224,9 +248,10 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   #tabs .seg { flex-direction: column; border-radius: 29px }
   #tabs .seg::before { inset: 3px 3px auto; width: auto; height: calc((100% - 6px) / var(--n)); transform: translateY(calc(var(--i) * 100%)) }
   #tabs label { flex: none; height: 52px }
+  #tabs svg { display: block }
   #tabs span { position: absolute; opacity: 0 }
-  #board { height: 64px; grid-column: 1 / -1; margin-right: calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
-  #board, #neck { margin-left: calc(-68px - max(20px, env(safe-area-inset-left, 0px))) !important }
+  #board, #jamneck { height: 64px; grid-column: 1 / -1; margin-right: calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
+  #board, #neck, #jamneck { margin-left: calc(-68px - max(20px, env(safe-area-inset-left, 0px))) !important }
   #pitch { grid-area: 2 / 1 / 4 / 2 }
   #note { font-size: 88px }
   #strset { grid-area: 2 / 2 }
@@ -239,6 +264,12 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   .seg label { font-size: 14px }
   #shape, #roots, #kindrow, #strum { grid-column: 2 }
   #strum { height: 52px; width: auto }
+  #now { grid-area: 2 / 1 / 5 / 2 }
+  #jdiagram { height: min(150px, 42vh) }
+  #now h1 { font-size: 40px }
+  #jam .pair, #jam > .pick, #jtempo { grid-column: 2 }
+  #parts { grid-area: 5 / 1; align-items: center }
+  #jamgo { grid-area: 5 / 2; height: 52px; width: auto }
   #tempo { grid-area: 2 / 1 }
   #tempo output { font-size: 88px }
   #bpm { grid-area: 3 / 1; width: 100% }
@@ -254,12 +285,14 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 @media (orientation: portrait) or (min-height: 501px) {
   body:has(#nl-badge-frame) main { padding-bottom: 68px }
   body:has(#nl-badge-frame) #tabs { left: 14px; bottom: 9px; width: calc(100% - 222px); max-width: 190px; transform: none }
+  body:has(#nl-badge-frame) #tabs svg { display: block }
   body:has(#nl-badge-frame) #tabs span { position: absolute; opacity: 0 }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   body:has(#nl-badge-frame) #chords { padding-bottom: 68px; gap: 4px 28px }
   body:has(#nl-badge-frame) #roots button { height: 34px }
   body:has(#nl-badge-frame) #diagram { height: min(calc(100vh - 82px), 38vw) }
+  body:has(#nl-badge-frame) #jam { padding-right: 214px }
   body:has(#nl-badge-frame) :is(#go, #listen) { margin-right: max(0px, 204px - env(safe-area-inset-right, 0px)) }
 }
 </style>
@@ -310,7 +343,7 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 </main>
 
 <main id="chords" hidden>
-  <div id="diagram" role="img"></div>
+  <div id="diagram" class="diagram" role="img"></div>
   <div id="shape">
     <button class="step" id="prev" aria-label="Previous shape"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M17 6l-8 8 8 8"/></svg></button>
     <div id="name" aria-live="polite"><h1></h1><p></p></div>
@@ -325,6 +358,26 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   <button id="strum"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg><span>Strum</span></button>
 </main>
 
+<main id="jam" hidden>
+  <div id="jamneck" aria-hidden="true"></div>
+  <div id="now">
+    <div id="jdiagram" class="diagram" role="img"></div>
+    <div><h1 id="jchord"></h1><p id="jnext"></p><div id="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p id="jsolo"></p></div>
+  </div>
+  <div class="pair">
+    <div class="pick"><select id="jkey" aria-label="Key"></select><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div>
+    <div class="pick"><select id="jstyle" aria-label="Style"></select><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div>
+  </div>
+  <div class="pick"><select id="jprog" aria-label="Chord sequence"></select><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div>
+  <div id="jtempo">
+    <button class="step" id="jdown" aria-label="Slower"><svg width="24" height="24" viewBox="0 0 28 28"><path d="M5 14h18"/></svg></button>
+    <div><b id="jbpm"></b> beats per minute</div>
+    <button class="step" id="jup" aria-label="Faster"><svg width="24" height="24" viewBox="0 0 28 28"><path d="M5 14h18M14 5v18"/></svg></button>
+  </div>
+  <div id="parts" role="group" aria-label="Instruments"><button data-p="drums">Drums</button><button data-p="bass">Bass</button><button data-p="guitar">Guitar</button></div>
+  <button id="jamgo"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="run" d="M5 3l12 7-12 7z"/><path class="halt" d="M4 4h12v12H4z"/></svg><span>Start</span></button>
+</main>
+
 <nav id="tabs" aria-label="Tool"><div class="seg"></div></nav>
 
 <script>
@@ -336,7 +389,8 @@ const NORMAL = 1, ACCENT = 2;
 const freshLevels = n => Array.from({ length: n }, (_, i) => i ? NORMAL : ACCENT);
 
 // ---- Settings, remembered between visits ----
-const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click', tuning: 'standard', root: 0, kind: 'major' };
+const s = { bpm: 90, sub: 1, levels: freshLevels(4), voice: 'click', tuning: 'standard', root: 0, kind: 'major',
+  jam: { key: 7, minor: false, prog: 'pop', style: 'folk', bpm: 96, drums: true, bass: true, guitar: true } };
 try {
   const old = JSON.parse(localStorage.getItem(KEY)) || {};
   if (Number.isFinite(old.bpm)) s.bpm = clamp(old.bpm);
@@ -347,6 +401,7 @@ try {
   if (typeof old.tuning === 'string') s.tuning = old.tuning;
   if (typeof old.kind === 'string') s.kind = old.kind;
   if (Number.isInteger(old.root) && old.root >= 0 && old.root < 12) s.root = old.root;
+  if (old.jam) for (const k in s.jam) if (typeof old.jam[k] === typeof s.jam[k]) s.jam[k] = old.jam[k];
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} };
 
@@ -354,7 +409,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch 
 // Clicks are booked ahead on the audio clock, so a busy page can't make the
 // beat wobble. The timer only tops up the queue.
 const AHEAD = 0.12, TICK = 25;
-let ctx = null, timer = 0, frame = 0;
+let ctx = null, out = null, timer = 0, frame = 0;
 let beat = 0, sub = 0, nextTime = 0, shown = [];
 
 // Every sound is made here from these two parts, so there are no files to load.
@@ -363,7 +418,7 @@ function fade(node, time, gain, decay) {
   amp.gain.setValueAtTime(0, time);
   amp.gain.linearRampToValueAtTime(gain, time + 0.001);
   amp.gain.exponentialRampToValueAtTime(0.001, time + decay);
-  node.connect(amp).connect(ctx.destination);
+  node.connect(amp).connect(out);
 }
 function tone(time, type, freq, gain, decay, endFreq) {
   const osc = ctx.createOscillator();
@@ -441,7 +496,7 @@ function draw() {
   const now = ctx.currentTime - (ctx.outputLatency || 0); // Bluetooth headphones lag
   let hit = null;
   while (shown.length && shown[0].time <= now) hit = shown.shift();
-  if (hit) light(hit.beat);
+  if (hit) player.show(hit);
   frame = requestAnimationFrame(draw);
 }
 const light = n => [...$('neck').children].forEach((b, i) => b.classList.toggle('on', i === n));
@@ -456,19 +511,30 @@ async function keepAwake(on) {
   } catch {}
 }
 
-function start() {
+const metronome = {
+  button: 'play', schedule,
+  reset() { beat = sub = 0; out = ctx.destination },
+  show: hit => light(hit.beat),
+  clear: () => light(-1),
+};
+let player = metronome;
+
+function start(who) {
+  stop();
+  player = who;
   // Lets the click sound even with the iPhone's ring/silent switch on silent.
   try { navigator.audioSession.type = 'playback' } catch {}
   const mine = ctx = new (window.AudioContext || window.webkitAudioContext)();
-  beat = sub = 0; shown = [];
+  shown = [];
+  player.reset();
   let begun = false;
   const begin = () => {
     if (ctx !== mine) return;
     if (mine.state === 'running' && !begun) {
       begun = true;
       nextTime = mine.currentTime + 0.08;
-      schedule();
-      timer = setInterval(schedule, TICK);
+      player.schedule();
+      timer = setInterval(player.schedule, TICK);
       draw();
     } else if (mine.state !== 'running' && begun) stop(); // a call or another app took the audio
   };
@@ -487,15 +553,16 @@ function stop() {
   ctx = null;
   old.close().catch(() => {});
   keepAwake(false);
-  light(-1);
+  player.clear();
   playing(false);
 }
 function playing(on) {
-  $('play').lastChild.textContent = on ? 'Stop' : 'Start';
-  $('play').classList.toggle('playing', on);
+  const b = $(player.button);
+  b.lastChild.textContent = on ? 'Stop' : 'Start';
+  b.classList.toggle('playing', on);
 }
 
-$('play').onclick = () => ctx ? stop() : start();
+$('play').onclick = () => ctx ? stop() : start(metronome);
 // iOS freezes hidden pages, so stop cleanly rather than stutter.
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); mute(); hush() } });
 
@@ -508,19 +575,20 @@ function setBpm(v) {
 }
 $('bpm').oninput = e => setBpm(+e.target.value);
 
-for (const [id, d] of [['down', -1], ['up', 1]]) { // hold to repeat
+for (const [id, change] of [['down', () => setBpm(s.bpm - 1)], ['up', () => setBpm(s.bpm + 1)],
+  ['jdown', () => setJamBpm(s.jam.bpm - 1)], ['jup', () => setJamBpm(s.jam.bpm + 1)]]) { // hold to repeat
   const b = $(id);
   let t = 0;
   const end = () => clearTimeout(t);
   b.onpointerdown = e => {
     if (e.button) return;
     end();
-    setBpm(s.bpm + d);
-    const again = () => { setBpm(s.bpm + d); t = setTimeout(again, 70) };
+    change();
+    const again = () => { change(); t = setTimeout(again, 70) };
     t = setTimeout(again, 400);
   };
   b.onpointerup = b.onpointercancel = b.onpointerleave = end;
-  b.onclick = e => { if (e.detail === 0) setBpm(s.bpm + d) }; // keyboard and VoiceOver
+  b.onclick = e => { if (e.detail === 0) change() }; // keyboard and VoiceOver
   b.oncontextmenu = e => e.preventDefault();
 }
 
@@ -864,18 +932,16 @@ function spell(root, [half, letters]) {
 }
 
 let which = 0;
-function drawChord() {
-  const [title, notes] = KINDS[s.kind], all = shapesFor(s.root, s.kind);
-  which = (which + all.length) % all.length;
-  const { frets, fingers } = all[which];
-  const spelled = Object.fromEntries(notes.map(n => [(s.root + n[0]) % 12, spell(s.root, n)]));
+function chordSvg(root, kind, { frets, fingers }, id) {
+  const notes = KINDS[kind][1];
+  const spelled = Object.fromEntries(notes.map(n => [(root + n[0]) % 12, spell(root, n)]));
   const used = frets.filter(v => v > 0), first = Math.max(...used) <= 4 ? 1 : Math.min(...used);
   const x = i => 42 + i * 34, y = f => 32 + (f - first + 1) * 47.5 - 24; // the wood: x 30-216, y 30-222
-  let g = '<defs><linearGradient id="wire" x2="0" y2="1"><stop stop-color="#77705f"/><stop offset=".4" stop-color="#fffef6"/><stop offset="1" stop-color="#5e574a"/></linearGradient></defs>';
+  let g = `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#77705f"/><stop offset=".4" stop-color="#fffef6"/><stop offset="1" stop-color="#5e574a"/></linearGradient></defs>`;
   for (let f = first; f < first + 4; f++) {
     if ([3, 5, 7, 9, 15].includes(f)) g += `<circle cx="127" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/>`;
     if (f === 12) g += `<circle cx="93" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/><circle cx="161" cy="${y(f)}" r="6" fill="#f4f1e6" opacity=".4"/>`;
-    g += `<rect x="30" y="${y(f) + 22}" width="186" height="4" fill="url(#wire)"/>`;
+    g += `<rect x="30" y="${y(f) + 22}" width="186" height="4" fill="url(#${id})"/>`;
   }
   g += first === 1 ? '<rect x="28" y="27" width="190" height="7" rx="2" fill="#f4f1e6"/>' : `<text x="14" y="${y(first) + 5}">${first}fr</text>`;
   frets.forEach((v, i) => {
@@ -890,11 +956,18 @@ function drawChord() {
   }
   frets.forEach((v, i) => {
     if (!v) return;
-    const isRoot = (STANDARD[i] + v) % 12 === s.root;
+    const isRoot = (STANDARD[i] + v) % 12 === root;
     g += `<g class="dot${isRoot ? ' root' : ''}"><circle cx="${x(i)}" cy="${y(v)}" r="14.5" fill="${isRoot ? '#d23a28' : '#f6f2e8'}" stroke="#1c0c08"/><text x="${x(i)}" y="${y(v) + 5}">${fingers[i]}</text></g>`;
   });
-  $('diagram').innerHTML = `<svg viewBox="0 0 240 250" aria-hidden="true">${g}</svg>`;
-  $('diagram').setAttribute('aria-label', 'Thickest string first: ' + frets.map(v => v === X ? 'not played' : v === 0 ? 'open' : `fret ${v}`).join(', '));
+  return `<svg viewBox="0 0 240 250" aria-hidden="true">${g}</svg>`;
+}
+const describe = frets => 'Thickest string first: ' + frets.map(v => v === X ? 'not played' : v === 0 ? 'open' : `fret ${v}`).join(', ');
+function drawChord() {
+  const [title, notes] = KINDS[s.kind], all = shapesFor(s.root, s.kind);
+  which = (which + all.length) % all.length;
+  const { frets } = all[which];
+  $('diagram').innerHTML = chordSvg(s.root, s.kind, all[which], 'wire1');
+  $('diagram').setAttribute('aria-label', describe(frets));
   $('name').firstChild.textContent = `${ROOTS[s.root]} ${title.toLowerCase()}`;
   $('name').lastChild.textContent = `${notes.map(n => spell(s.root, n)).join('  ')}  ·  shape ${which + 1} of ${all.length}`;
   $('prev').style.visibility = $('next').style.visibility = all.length > 1 ? '' : 'hidden';
@@ -902,36 +975,54 @@ function drawChord() {
   return frets;
 }
 
+// A plucked string: a burst of noise going round a loop, softened each time
+const plucks = new Map();
+function pluck(rate, midi) {
+  const id = rate + '/' + midi;
+  if (plucks.has(id)) return plucks.get(id);
+  const buffer = new AudioBuffer({ length: Math.round(rate * 2.4), sampleRate: rate }), y = buffer.getChannelData(0);
+  const period = rate / (440 * 2 ** ((midi - 69) / 12)) - 0.5, n = Math.floor(period), part = period - n;
+  let soft = 0, peak = 0;
+  for (let i = 0; i < y.length; i++) {
+    if (i <= n) y[i] = soft += (Math.random() * 2 - 1 - soft) * 0.45;
+    else { // part-sample delay keeps high notes in tune
+      const a = y[i - n], b = y[i - n - 1], c = i > n + 1 ? y[i - n - 2] : 0;
+      y[i] = 0.4985 * ((1 - part) * (a + b) + part * (b + c));
+    }
+    peak = Math.max(peak, Math.abs(y[i]));
+  }
+  const tail = rate * 0.3;
+  for (let i = 0; i < y.length; i++) y[i] *= Math.min(1, (y.length - i) / tail) / peak;
+  plucks.set(id, buffer);
+  return buffer;
+}
+const pitches = frets => frets.map((v, i) => v === X ? X : STANDARD[i] + v).filter(m => m !== X);
+// Plays notes one after another into one gain, which it returns so they can be cut short
+function playNotes(c, to, midis, time, gain, gap) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(gain, time);
+  g.connect(to);
+  let last;
+  midis.forEach((m, k) => {
+    last = c.createBufferSource();
+    last.buffer = pluck(c.sampleRate, m);
+    last.connect(g);
+    last.start(time + k * gap);
+  });
+  return [g, last];
+}
+
 let ringing = null;
 function hush() { if (ringing) ringing.close().catch(() => {}); ringing = null }
-function strum() { // plucked strings: a burst of noise going round a loop, softened each time
+function strum() {
   stop(); hush();
   try { navigator.audioSession.type = 'playback' } catch {}
-  const c = ringing = new (window.AudioContext || window.webkitAudioContext)();
-  const rate = c.sampleRate, out = c.createBuffer(1, rate * 2.6, rate), d = out.getChannelData(0);
-  drawChord().map((v, i) => v === X ? 0 : 440 * 2 ** ((STANDARD[i] + v - 69) / 12)).filter(Boolean).forEach((hz, k) => {
-    const period = rate / hz - 0.5, n = Math.floor(period), part = period - n, start = Math.floor(k * 0.035 * rate);
-    const loop = Array.from({ length: n + 1 }, () => Math.random() * 2 - 1);
-    const y = new Float32Array(d.length - start);
-    let soft = 0;
-    for (let i = 0; i < y.length; i++) {
-      if (i <= n) y[i] = soft += (loop[i] - soft) * 0.45;
-      else { // part-sample delay keeps high notes in tune
-        const a = y[i - n], b = y[i - n - 1], e = i > n + 1 ? y[i - n - 2] : 0;
-        y[i] = 0.4985 * ((1 - part) * (a + b) + part * (b + e));
-      }
-      d[start + i] += y[i];
-    }
-  });
-  let peak = 0;
-  for (const v of d) peak = Math.max(peak, Math.abs(v));
-  const fadeFrom = d.length - rate * 0.3;
-  for (let i = 0; i < d.length; i++) d[i] *= 0.9 / peak * (i > fadeFrom ? (d.length - i) / (rate * 0.3) : 1);
-  const src = c.createBufferSource();
-  src.buffer = out;
-  src.connect(c.destination);
-  src.onended = () => { if (ringing === c) hush() };
-  c.resume().then(() => src.start(), () => {});
+  const c = ringing = new (window.AudioContext || window.webkitAudioContext)(), notes = pitches(drawChord());
+  c.resume().then(() => {
+    if (ringing !== c) return;
+    const [, last] = playNotes(c, c.destination, notes, c.currentTime + 0.03, 0.24, 0.035);
+    last.onended = () => { if (ringing === c) hush() };
+  }, () => {});
 }
 
 if (!Object.hasOwn(KINDS, s.kind)) s.kind = 'major';
@@ -948,9 +1039,206 @@ $('next').onclick = () => { which++; drawChord() };
 $('strum').onclick = strum;
 drawChord();
 
+// ---- Jam ----
+// One bar per line, one character per step: 16 steps, or 12 for triplet feels.
+// Drums: x hit, o soft. Bass: 1 3 5 6 8 = that note of the chord.
+// Guitar: D down, U up, s short chop, p next picked string.
+const STYLES = {
+  folk: ['Folk strum', 96, { kick: 'x.......x.......', snare: '....o.......o...', hat: 'o.o.o.o.o.o.o.o.', bass: '1.......5.......', guitar: 'D...D.U...U.D.U.' }],
+  rock: ['Rock', 116, { kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.o.x.o.x.o.x.o.', bass: '1.1.1.1.1.1.1.1.', guitar: 'D...D.D...D.D.U.' }],
+  country: ['Country', 108, { kick: 'x.......x.......', snare: '..o.x.o...o.x.oo', hat: 'o...o...o...o...', bass: '1.......5.......', guitar: '....D.U.....D.U.' }],
+  blues: ['Blues shuffle', 92, { kick: 'x.....x....o', snare: '...x.....x..', hat: 'x.ox.ox.ox.o', bass: '1..3..5..6..', guitar: 'D..s.UD..s.U' }],
+  funk: ['Funk', 98, { kick: 'x..x......x..o..', snare: '....x..o.o..x..o', hat: 'xoxoxoxoxoxoxoxo', bass: '1..1....8..5.1..', guitar: 's..s..s.s..s..s.' }],
+  reggae: ['Reggae', 76, { kick: '........x.......', snare: '........x.....o.', hat: 'o.x.o.x.o.x.o.x.', bass: '1.....1.3...5...', guitar: '....s.......s...' }],
+  ballad: ['Slow ballad', 62, { kick: 'x.....x....o', snare: '...x.....x..', hat: 'xooxooxooxoo', bass: '1.....5.....', guitar: 'pppppppppppp' }],
+};
+const M = 'major', m = 'minor';
+const PROGS = { // half steps above the key, chord type; one bar each
+  major: {
+    pop: ['', [[0, M], [7, M], [9, m], [5, M]]],
+    doo: ['', [[0, M], [9, m], [5, M], [7, M]]],
+    three: ['', [[0, M], [5, M], [7, M], [5, M]]],
+    rock: ['', [[0, M], [10, M], [5, M], [0, M]]],
+    long: ['', [[0, M], [7, M], [9, m], [4, m], [5, M], [0, M], [5, M], [7, M]]],
+    jazz: ['', [[2, 'm7'], [7, '7'], [0, 'maj7'], [0, 'maj7']]],
+    blues: ['12-bar blues', [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map(d => [d, '7'])],
+  },
+  minor: {
+    down: ['', [[0, m], [10, M], [8, M], [10, M]]],
+    epic: ['', [[0, m], [8, M], [3, M], [10, M]]],
+    spanish: ['', [[0, m], [10, M], [8, M], [7, '7']]],
+    four: ['', [[0, m], [5, m], [0, m], [7, '7']]],
+    dorian: ['', [[0, 'm7'], [5, '7'], [0, 'm7'], [5, '7']]],
+    blues: ['12-bar minor blues', [[0, 'm7'], [0, 'm7'], [0, 'm7'], [0, 'm7'], [5, 'm7'], [5, 'm7'], [0, 'm7'], [0, 'm7'], [8, '7'], [7, '7'], [0, 'm7'], [7, '7']]],
+  },
+};
+const mode = () => s.jam.minor ? 'minor' : 'major';
+const bars = () => PROGS[mode()][s.jam.prog][1].map(([d, kind]) => [(s.jam.key + d) % 12, kind]);
+const WITH_SHARPS = { major: [1, 2, 4, 6, 7, 9, 11], minor: [1, 4, 6, 8, 9, 11] };
+const keyNote = (n, key = s.jam.key, mo = mode()) => (WITH_SHARPS[mo].includes(key) ? SHARPS : FLATS)[n % 12];
+const chordName = ([root, kind]) => keyNote(root) + { major: '', minor: 'm', '7': '7', maj7: 'maj7', m7: 'm7' }[kind];
+
+// The band
+const kick = (t, g) => tone(t, 'triangle', 420, 0.75 * g, 0.18, 55);
+const snare = (t, g) => { noise(t, 'highpass', 1500, 0.4 * g, 0.13); tone(t, 'triangle', 220, 0.25 * g, 0.09, 160) };
+const hat = (t, g) => noise(t, 'highpass', 7500, 0.16 * g, 0.04);
+function bassNote(t, midi, length) {
+  const osc = ctx.createOscillator(), dull = ctx.createBiquadFilter();
+  osc.type = 'sawtooth'; // its overtones carry the note on a phone speaker
+  osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  dull.type = 'lowpass';
+  dull.frequency.value = 750;
+  osc.connect(dull);
+  fade(dull, t, 0.4, length);
+  osc.start(t);
+  osc.stop(t + length + 0.01);
+}
+let strummed = null;
+function band(t, step, bar, stepTime) {
+  const p = STYLES[s.jam.style][2], [root, kind] = bars()[bar];
+  const loud = { x: 1, o: 0.4 };
+  if (s.jam.drums) for (const [name, hit] of [['kick', kick], ['snare', snare], ['hat', hat]]) {
+    if (loud[p[name][step]]) hit(t, loud[p[name][step]]);
+  }
+  const b = p.bass[step];
+  if (s.jam.bass && b !== '.') {
+    const third = KINDS[kind][1][1][0], low = 40 + (root + 8) % 12; // lowest E and up
+    let hold = 1;
+    while (step + hold < p.bass.length && p.bass[step + hold] === '.') hold++;
+    bassNote(t, low + { 1: 0, 3: third, 5: 7, 6: 9, 8: 12 }[b], Math.min(hold * stepTime * 0.95, 1.2));
+  }
+  const g = p.guitar[step];
+  if (s.jam.guitar && g !== '.') {
+    const notes = pitches(shapesFor(root, kind)[0].frets);
+    if (g === 'p') { // roll up and back down the chord
+      const top = notes.slice(-4), order = [0, 1, 2, 3, 2, 1];
+      if (step === 0 && strummed) strummed.gain.setTargetAtTime(0, t, 0.03);
+      const first = step === 0 ? notes[0] : top[order[step % 6]];
+      strummed = playNotes(ctx, out, [first], t, 0.32, 0)[0];
+      return;
+    }
+    if (strummed) strummed.gain.setTargetAtTime(0, t, 0.012); // the hand stops the last chord
+    const up = g === 'U', set = up ? notes.slice(-4).reverse() : g === 's' ? notes.slice(-4) : notes;
+    strummed = playNotes(ctx, out, set, t, up ? 0.13 : 0.18, g === 's' ? 0.006 : 0.012)[0];
+    if (g === 's') strummed.gain.setTargetAtTime(0, t + 0.07, 0.025);
+  }
+}
+
+// Playing it
+let jamBar = -1, jamStep = 0, page = '';
+const steps = () => STYLES[s.jam.style][2].kick.length;
+function warmUp() { // make the guitar notes before they are needed
+  if (ctx) for (const [root, kind] of bars()) pitches(shapesFor(root, kind)[0].frets).forEach(n => pluck(ctx.sampleRate, n));
+}
+const jam = {
+  button: 'jamgo',
+  reset() {
+    out = ctx.createDynamicsCompressor(); // keeps the full band from distorting
+    out.threshold.value = -14;
+    const master = ctx.createGain();
+    master.gain.value = 0.8;
+    out.connect(master).connect(ctx.destination);
+    jamBar = -1; jamStep = 0; strummed = null;
+    warmUp();
+  },
+  schedule() {
+    if (ctx.state !== 'running') return;
+    while (nextTime < ctx.currentTime + AHEAD) {
+      const n = steps(), beatLength = n / 4, stepTime = 60 / s.jam.bpm / beatLength;
+      if (nextTime >= ctx.currentTime) {
+        if (jamBar >= 0) band(nextTime, jamStep, jamBar, stepTime);
+        else if (jamStep % beatLength === 0) tone(nextTime, 'triangle', jamStep ? 1175 : 1760, 0.7, 0.05); // count in
+        if (jamStep % beatLength === 0) shown.push({ time: nextTime, bar: jamBar, beat: jamStep / beatLength });
+      }
+      nextTime += stepTime;
+      if (++jamStep >= n) { jamStep = 0; jamBar = (jamBar + 1) % bars().length }
+    }
+  },
+  show(hit) {
+    if (hit.beat === 0) drawJam(Math.max(0, hit.bar), hit.bar < 0);
+    [...$('pulse').children].forEach((d, i) => d.classList.toggle('on', i === hit.beat));
+  },
+  clear() { drawJam(0, true); [...$('pulse').children].forEach(d => d.classList.remove('on')) },
+};
+
+function drawJam(bar, waiting) {
+  const all = bars(), from = bar - bar % 4, [root, kind] = all[bar], look = from + all.join();
+  if (page !== look) {
+    page = look;
+    $('jamneck').innerHTML = all.slice(from, from + 4).map(c => `<div class="bar"><b>${chordName(c)}</b></div>`).join('');
+  }
+  [...$('jamneck').children].forEach((c, i) => c.classList.toggle('now', !waiting && i === bar % 4));
+  if ($('jchord').textContent !== chordName(all[bar]) || !$('jdiagram').firstChild) {
+    const shape = shapesFor(root, kind)[0];
+    $('jdiagram').innerHTML = chordSvg(root, kind, shape, 'wire2');
+    $('jdiagram').setAttribute('aria-label', describe(shape.frets));
+    $('jchord').textContent = chordName(all[bar]);
+  }
+  $('jnext').textContent = `Next: ${chordName(all[(bar + 1) % all.length])}` + (all.length > 4 ? `  ·  bar ${bar + 1} of ${all.length}` : '');
+}
+function setJamBpm(v) {
+  s.jam.bpm = Math.min(200, Math.max(40, Math.round(v)));
+  $('jbpm').textContent = s.jam.bpm;
+  save();
+}
+function jamMenus() {
+  const list = PROGS[mode()];
+  if (!Object.hasOwn(list, s.jam.prog)) s.jam.prog = Object.keys(list)[0];
+  $('jprog').innerHTML = Object.entries(list).map(([id, [name, chords]]) => {
+    const names = chords.map(([d, kind]) => chordName([(s.jam.key + d) % 12, kind]));
+    return `<option value="${id}">${name ? `${name}: ${[...new Set(names)].join(' ')}` : names.join(' – ')}</option>`;
+  }).join('');
+  $('jprog').value = s.jam.prog;
+  // five safe notes for a solo; blues uses the minor set even over major chords
+  const minorSet = s.jam.minor || s.jam.prog === 'blues';
+  $('jsolo').textContent = 'Solo with ' + (minorSet ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(d => keyNote(s.jam.key + d, s.jam.key, minorSet ? 'minor' : 'major')).join(' ');
+}
+function jamChanged() {
+  jamMenus();
+  save();
+  shown = [];
+  jamBar = jamBar < 0 ? -1 : jamBar % bars().length;
+  warmUp();
+  drawJam(Math.max(0, jamBar), !ctx || jamBar < 0);
+}
+
+if (!(Number.isInteger(s.jam.key) && s.jam.key >= 0 && s.jam.key < 12)) s.jam.key = 7;
+if (!Object.hasOwn(STYLES, s.jam.style)) s.jam.style = 'folk';
+$('jkey').innerHTML = ['major', 'minor'].map(mo => `<optgroup label="${mo === 'major' ? 'Major' : 'Minor'}">${ROOTS.map((_, i) => `<option value="${i} ${mo}">${keyNote(i, i, mo)} ${mo}</option>`).join('')}</optgroup>`).join('');
+$('jkey').value = `${s.jam.key} ${mode()}`;
+$('jkey').onchange = e => {
+  const [key, mo] = e.target.value.split(' ');
+  s.jam.key = +key; s.jam.minor = mo === 'minor';
+  jamChanged();
+};
+$('jstyle').innerHTML = Object.entries(STYLES).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('');
+$('jstyle').value = s.jam.style;
+$('jstyle').onchange = e => {
+  s.jam.style = e.target.value;
+  jamStep = 0;
+  setJamBpm(STYLES[s.jam.style][1]);
+  jamChanged();
+};
+$('jprog').onchange = e => { s.jam.prog = e.target.value; if (jamBar > 0) { jamBar = 0; jamStep = 0 } jamChanged() };
+const drawParts = () => { for (const b of $('parts').children) b.setAttribute('aria-pressed', s.jam[b.dataset.p]) };
+$('parts').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  s.jam[b.dataset.p] = !s.jam[b.dataset.p];
+  if (!s.jam.guitar && strummed && ctx) strummed.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  drawParts(); save();
+};
+$('jamgo').onclick = () => ctx ? stop() : start(jam);
+setJamBpm(s.jam.bpm);
+drawParts();
+jamMenus();
+drawJam(0, true);
+
+
 // ---- Switching tools: only one uses the sound at a time ----
 const TOOLS = [['metro', 'Metronome', 'M7 3h6l4 14H3zM10 13l5-9'], ['tuner', 'Tuner', 'M6 2v6a4 4 0 0 0 8 0V2M10 12v6'],
-  ['chords', 'Chords', 'M4 3h12v14H4zM8 3v14M12 3v14M4 8h12M4 12.5h12']];
+  ['chords', 'Chords', 'M4 3h12v14H4zM8 3v14M12 3v14M4 8h12M4 12.5h12'],
+  ['jam', 'Jam', 'M7 15V4l9-2v11M7 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM16 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z']];
 choices('tabs', TOOLS.map(([, name, d], i) => [i, `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span>`]), 0, n => {
   TOOLS.forEach(([id], i) => { $(id).hidden = i !== n });
   scrollTo(0, 0);

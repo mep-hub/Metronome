@@ -16,6 +16,10 @@ Listens through the microphone; the sound is analysed on the phone and never lea
 
 12 roots and 18 chord types, each with one or more shapes for standard tuning. Dots show which finger to use, and red dots are the root.
 
+## Jam
+
+Backing tracks of drums, bass and guitar in any major or minor key, in 7 styles, with the current chord's fingering shown. Any instrument can be switched off.
+
 ## Run
 
     python3 -m http.server 8000
