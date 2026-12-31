@@ -61,7 +61,7 @@ main {
 main > * { margin-inline: 20px }
 
 /* The neck: one fret space per beat */
-#neck, #board, #jamneck {
+#neck, #board, #jamneck, #soloneck {
   margin-inline: 0;
   height: clamp(84px, 13vh, 150px);
   display: flex;
@@ -71,13 +71,13 @@ main > * { margin-inline: 20px }
   border-left: 10px solid var(--pearl);
   box-shadow: 0 -2px 0 #efe6cf, 0 2px 0 #efe6cf, 0 14px 26px -6px var(--shade);
 }
-#neck::before, #board::before, #jamneck::before { /* the board's rounded edges catch less light */
+#neck::before, #board::before, #jamneck::before, #soloneck::before { /* the board's rounded edges catch less light */
   content: "";
   position: absolute; inset: 0;
   pointer-events: none;
   background: linear-gradient(#ffffff1f, transparent 22%, transparent 65%, #00000073);
 }
-#neck::after, #board::after, #jamneck::after { /* strings, thin to thick */
+#neck::after, #board::after, #jamneck::after, #soloneck::after { /* strings, thin to thick */
   content: "";
   position: absolute; inset: 0;
   z-index: 2;
@@ -208,6 +208,20 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 #pulse { display: flex; gap: 8px; margin-top: 8px }
 #pulse i { width: 11px; height: 11px; border-radius: 50%; background: var(--track) }
 #pulse .on { background: var(--red) }
+/* the whole neck, open strings to fret 12, with room below for fret numbers */
+#jam { --h: clamp(114px, 19vh, 168px) }
+#soloneck { flex: none; box-sizing: border-box; height: var(--h); margin-bottom: 14px; border-left: 0; display: grid; grid-template: repeat(6, 1fr) / 34px repeat(12, 1fr) }
+#soloneck > div { position: relative; display: grid; place-items: center; min-width: 0 }
+#soloneck > div::after { content: ""; position: absolute; inset: 0 -1px 0 auto; width: 3px; background: linear-gradient(90deg, #77705f, #fffef6 50%, #5e574a) }
+#soloneck .open::after { inset: 0 0 0 auto; width: 8px; background: var(--pearl) }
+#soloneck .open { background: #0006; padding-right: 8px }
+#soloneck .home { background: #ffffff1f }
+#soloneck i { position: relative; z-index: 3; display: grid; place-items: center; width: calc(var(--h) / 6 * .88); aspect-ratio: 1; border-radius: 50%; font: 700 calc(var(--h) / 6 * .5) "Avenir Next", system-ui, sans-serif; letter-spacing: -.05em;
+  color: #f4f1e6; background: #6d4a3ecc }
+#soloneck .in { color: #1d1310; background: #fffdf6; box-shadow: 0 0 0 1px #1c0c08 }
+#soloneck .root { color: #fff; background: #d23a28; box-shadow: 0 0 0 1px #1c0c08 }
+#soloneck small { position: absolute; top: calc(100% + 3px); font-size: 11px; line-height: 1 }
+#jam.solo #jdiagram { height: clamp(104px, 16vh, 180px) }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
 .pick { display: flex; align-items: center; position: relative }
 .pick select { width: 100% }
@@ -251,6 +265,10 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   #tempo output, #note { font-size: 13vh }
   #roots button { height: 40px }
   .step { height: 56px; width: 56px; justify-self: center }
+  #jam { --h: 102px }
+  #jam.solo { gap: 2px }
+  #jam.solo #jdiagram { height: 96px }
+  #jam.solo #now h1 { font-size: 30px }
   #go button, #listen, #strum, #jamgo { height: 54px }
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -269,6 +287,13 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
   #tabs svg { display: block }
   #tabs span { position: absolute; opacity: 0 }
   #board, #jamneck { height: 64px; grid-column: 1 / -1; margin-right: calc(-1 * max(20px, env(safe-area-inset-right, 0px))) }
+  #soloneck { grid-column: 1 / -1; margin-right: calc(-1 * max(20px, env(safe-area-inset-right, 0px))); margin-left: 0 } /* beside the tabs, not under them */
+  #jam { --h: 102px }
+  #jam.solo { gap: 4px 28px }
+  #jam.solo #jdiagram { height: min(104px, 30vh) }
+  #jam.solo :is(select, .step) { height: 38px }
+  #jam.solo #parts button { height: 38px }
+  #jam.solo #jamgo { height: 44px }
   #board, #neck, #jamneck { margin-left: calc(-68px - max(20px, env(safe-area-inset-left, 0px))) !important }
   #pitch { grid-area: 2 / 1 / 4 / 2 }
   #note { font-size: 88px }
@@ -381,6 +406,7 @@ select { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; marg
 
 <main id="jam" hidden>
   <div id="jamneck" aria-hidden="true"></div>
+  <div id="soloneck" role="img" hidden></div>
   <div id="now">
     <div id="jdiagram" class="diagram" role="img"></div>
     <div><h1 id="jchord"></h1><p id="jnext"></p><div id="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button id="jview"></button></div>
@@ -1389,8 +1415,9 @@ function drawJam(bar, waiting) {
   if (board !== picture) {
     board = picture;
     const shape = shapesFor(root, kind)[0];
-    $('jdiagram').innerHTML = s.jam.scale ? scaleSvg('wire2') : chordSvg(root, kind, shape, 'wire2');
-    $('jdiagram').setAttribute('aria-label', s.jam.scale ? 'Notes to solo with: ' + soloNotes().map(n => soloName(n)).join(' ') : describe(shape.frets));
+    $('jdiagram').innerHTML = chordSvg(root, kind, shape, 'wire2');
+    $('jdiagram').setAttribute('aria-label', describe(shape.frets));
+    if (s.jam.scale) drawSolo(root, kind);
     $('jchord').textContent = chordName(all[bar]);
   }
   $('pulse').lastChild.hidden = beats() < 4;
@@ -1400,15 +1427,19 @@ function drawJam(bar, waiting) {
 const minorSet = () => s.jam.minor || /^blues|^stomp|^one7/.test(s.jam.prog);
 const soloNotes = () => (minorSet() ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(d => (s.jam.key + d) % 12);
 const soloName = n => keyNote(n, s.jam.key, minorSet() ? 'minor' : 'major');
-// The first shape guitarists learn: two notes on every string, starting on the thickest
-function scaleSvg(id) {
-  const first = (s.jam.key + (minorSet() ? 0 : 9) - 4 + 12) % 12 || 12, x = i => 42 + i * 34, y = f => 32 + (f - first + 1) * 47.5 - 24;
-  let g = boardSvg(first, id, x, y);
-  [3, 2, 2, 2, 3, 3].forEach((far, i) => [0, far].forEach(d => {
-    const n = (STANDARD[i] + first + d) % 12, isRoot = n === s.jam.key;
-    g += `<g class="dot${isRoot ? ' root' : ''}"><circle cx="${x(i)}" cy="${y(first + d)}" r="14.5" fill="${isRoot ? '#d23a28' : '#f6f2e8'}" stroke="#1c0c08"/><text x="${x(i)}" y="${y(first + d) + 5}">${soloName(n)}</text></g>`;
-  }));
-  return `<svg viewBox="0 0 240 250" aria-hidden="true">${g}</svg>`;
+// Every place to find them, thinnest string on top. Bright notes belong to the chord
+// being played, red is its root; the paler patch is the shape most players learn first.
+function drawSolo(root, kind) {
+  const scale = soloNotes(), first = (s.jam.key + (minorSet() ? 0 : 9) - 4 + 12) % 12;
+  const chord = new Map(KINDS[kind][1].map(n => [(root + n[0]) % 12, spell(root, n)]));
+  let g = '';
+  for (let string = 5; string >= 0; string--) for (let fret = 0; fret <= 12; fret++) {
+    const n = (STANDARD[string] + fret) % 12, name = chord.get(n) || (scale.includes(n) ? soloName(n) : '');
+    const place = [fret ? '' : 'open', fret >= first && fret <= first + 3 ? 'home' : ''].join(' ');
+    g += `<div class="${place}">${name && `<i class="${n === root ? 'root' : chord.has(n) ? 'in' : ''}">${name}</i>`}${!string && [3, 5, 7, 9, 12].includes(fret) ? `<small>${fret}</small>` : ''}</div>`;
+  }
+  $('soloneck').innerHTML = g;
+  $('soloneck').setAttribute('aria-label', `Solo with ${scale.map(soloName).join(' ')}. Strongest over ${chordName([root, kind])}: ${[...chord.values()].join(' ')}`);
 }
 function setJamBpm(v) {
   s.jam.bpm = Math.min(200, Math.max(40, Math.round(v)));
@@ -1461,9 +1492,12 @@ $('jstyle').onchange = e => {
 };
 $('jprog').onchange = e => { const id = e.target.value; change(() => { s.jam.prog = id }) };
 function drawView() {
-  $('jview').textContent = s.jam.scale ? 'Show the chord' : 'Solo: ' + soloNotes().map(soloName).join(' ');
+  $('jam').classList.toggle('solo', s.jam.scale);
+  $('jamneck').hidden = s.jam.scale;
+  $('soloneck').hidden = !s.jam.scale;
+  $('jview').textContent = s.jam.scale ? 'Hide solo notes' : 'Solo: ' + soloNotes().map(soloName).join(' ');
 }
-$('jview').onclick = $('jdiagram').onclick = () => {
+$('jview').onclick = () => {
   s.jam.scale = !s.jam.scale;
   drawView(); save();
   drawJam(Math.max(0, seen), !ctx || seen < 0);
