@@ -1,0 +1,4 @@
+# Static files, nothing to build: serve the repository as it is.
+[build]
+  command = ""
+  publish = "."
