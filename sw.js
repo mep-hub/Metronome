@@ -1,12 +1,15 @@
 // Works offline: answer from the cache at once, refresh it in the background.
 // An update therefore shows up the second time the app is opened.
-const CACHE = 'metronome-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'metronome-v2';
+const FILES = ['./', 'manifest.webmanifest', 'app-icon-180.png', 'app-icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => {
+  // drop files kept by older versions, then take over
+  e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
